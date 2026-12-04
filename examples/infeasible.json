@@ -1,0 +1,34 @@
+{
+  "workers": [
+    {
+      "id": "linux",
+      "labels": [
+        "linux"
+      ]
+    },
+    {
+      "id": "windows",
+      "labels": [
+        "windows"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "daemon",
+      "duration_ms": 5,
+      "group": "coupled",
+      "requires": [
+        "linux"
+      ]
+    },
+    {
+      "id": "service",
+      "duration_ms": 5,
+      "group": "coupled",
+      "requires": [
+        "windows"
+      ]
+    }
+  ]
+}

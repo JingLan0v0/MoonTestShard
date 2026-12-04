@@ -1,0 +1,45 @@
+{
+  "workers": [
+    {
+      "id": "cpu",
+      "labels": []
+    },
+    {
+      "id": "gpu-1",
+      "labels": [
+        "gpu"
+      ]
+    },
+    {
+      "id": "gpu-2",
+      "labels": [
+        "gpu",
+        "nvidia"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "one",
+      "duration_ms": 50,
+      "requires": [
+        "gpu"
+      ]
+    },
+    {
+      "id": "two",
+      "duration_ms": 50,
+      "requires": [
+        "gpu"
+      ]
+    },
+    {
+      "id": "three",
+      "duration_ms": 50,
+      "requires": [
+        "nvidia"
+      ]
+    }
+  ],
+  "budget_ms": 74
+}

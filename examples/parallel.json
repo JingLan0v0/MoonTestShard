@@ -1,0 +1,31 @@
+{
+  "workers": [
+    {
+      "id": "b",
+      "labels": []
+    },
+    {
+      "id": "a",
+      "labels": []
+    }
+  ],
+  "jobs": [
+    {
+      "id": "compile",
+      "duration_ms": 90
+    },
+    {
+      "id": "integration",
+      "duration_ms": 70
+    },
+    {
+      "id": "lint",
+      "duration_ms": 30
+    },
+    {
+      "id": "docs",
+      "duration_ms": 10
+    }
+  ],
+  "budget_ms": 100
+}

@@ -1,0 +1,34 @@
+{
+  "workers": [
+    {
+      "id": "gpu",
+      "labels": [
+        "cuda"
+      ]
+    },
+    {
+      "id": "cpu",
+      "labels": []
+    }
+  ],
+  "jobs": [
+    {
+      "id": "engine",
+      "duration_ms": 80,
+      "group": "suite",
+      "requires": [
+        "cuda"
+      ]
+    },
+    {
+      "id": "driver",
+      "group": "suite"
+    },
+    {
+      "id": "lint",
+      "duration_ms": 111
+    }
+  ],
+  "default_duration_ms": 30,
+  "budget_ms": 112
+}
