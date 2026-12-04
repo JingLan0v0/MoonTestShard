@@ -25,6 +25,7 @@ assert.equal(version.match(/^moon (\S+)/m)?.[1], pin.moon);
 assert.equal(version.match(/^moonc (\S+)/m)?.[1], pin.moonc);
 assert.equal(process.versions.node, pin.node_tested);
 const fixture = name => JSON.parse(readFileSync(path.join(root, 'examples', name + '.json'), 'utf8'));
+moonRun(['fmt', '--check']);
 const records = [];
 for (const mode of ['debug', 'release']) {
   const flags = mode === 'release' ? ['--release'] : [];
