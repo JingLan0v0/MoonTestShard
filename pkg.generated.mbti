@@ -1,0 +1,54 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "JingLan0v0/testshard"
+
+// Values
+pub fn parse_json(String) -> Json raise PlanError
+
+pub fn plan(Request) -> Plan raise PlanError
+
+pub fn read_request(Json) -> Request raise PlanError
+
+pub fn report(Plan) -> Json
+
+// Errors
+pub(all) suberror PlanError {
+  PlanError(String)
+}
+
+// Types and methods
+pub(all) struct Job {
+  id : String
+  duration_ms : Int32?
+  group : String?
+  requires : Array[String]
+}
+
+pub(all) struct Plan {
+  shards : Array[Shard]
+  estimated_jobs : Array[String]
+  makespan_ms : Int32
+  lower_bound_ms : Int32
+  within_budget : Bool?
+}
+
+pub(all) struct Request {
+  jobs : Array[Job]
+  workers : Array[Worker]
+  default_duration_ms : Int32
+  budget_ms : Int32?
+}
+
+pub(all) struct Shard {
+  worker : String
+  jobs : Array[String]
+  estimated_ms : Int32
+}
+
+pub(all) struct Worker {
+  id : String
+  labels : Array[String]
+}
+
+// Type aliases
+
+// Traits
