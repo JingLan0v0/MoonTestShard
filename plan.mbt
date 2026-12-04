@@ -70,6 +70,33 @@ fn placements(
 }
 
 ///|
+fn eligibility_bound(options : Array[Placement]) -> Int32 {
+  // All work whose eligible workers are a subset of these workers must fit here.
+  let counts : Map[UInt32, Int32] = Map([])
+  let workloads : Map[UInt32, Int32] = Map([])
+  for option in options {
+    let mut mask = 0U
+    for i in option.eligible {
+      mask = mask | (1U << i)
+    }
+    counts[mask] = option.eligible.length()
+    workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
+  }
+  let mut lower = 0
+  for mask in counts.keys() {
+    let mut work = 0
+    for candidate in workloads.keys() {
+      if (candidate & mask) == candidate {
+        work += workloads[candidate]
+      }
+    }
+    let n = counts[mask]
+    lower = lower.max((work + n - 1) / n)
+  }
+  lower
+}
+
+///|
 /// Greedy placement by eligibility count, then duration, with stable ID ties.
 pub fn plan(request : Request) -> Plan raise PlanError {
   validate(request)
@@ -111,9 +138,9 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     .filter(job => job.duration_ms is None)
     .map(job => job.id),
     makespan_ms: makespan,
-    lower_bound_ms: largest.max(
-      (total + workers.length() - 1) / workers.length(),
-    ),
+    lower_bound_ms: largest
+    .max((total + workers.length() - 1) / workers.length())
+    .max(eligibility_bound(options)),
     within_budget: request.budget_ms.map(budget => makespan <= budget),
   }
 }
