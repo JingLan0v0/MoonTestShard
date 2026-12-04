@@ -1,3 +1,30 @@
 # MoonTestShard
 
-Plan deterministic CI test shards using time estimates, runner capabilities and co-location groups.
+MoonTestShard 根据历史耗时、运行机标签和同机分组，把测试任务分配给一组 CI 运行机。结果包含每台机器的任务、预计耗时、使用默认耗时的任务以及完工时间下界。
+
+## 快速运行
+
+```sh
+moon build cmd/main --target js --release --deny-warn
+node _build/js/release/build/cmd/main/main.js examples/parallel.json
+node _build/js/release/build/cmd/main/main.js examples/colocation.json
+node _build/js/release/build/cmd/main/main.js examples/over-budget.json
+node _build/js/release/build/cmd/main/main.js examples/infeasible.json
+```
+
+| 样例 | 预期结果 |
+|---|---|
+| `parallel.json` | 两台机器预计各用 100 ms，退出 0 |
+| `colocation.json` | 同组任务进入 GPU 运行机，并记录默认耗时，退出 0 |
+| `over-budget.json` | 预算 74 ms，受限运行机下界 75 ms，退出 1 |
+| `infeasible.json` | 同一组的标签要求无法同时满足，退出 2 |
+
+请求包含 `workers` 和 `jobs`。运行机有 `id` 和可选的 `labels`，任务有 `id`、可选 `duration_ms`、`requires` 与 `group`。缺少耗时的任务使用 `default_duration_ms`，默认 1000 ms。可选的 `budget_ms` 决定是否报告超出预算。用 `-` 可从标准输入读取。库入口为 `read_request`、`plan` 和 `report`。
+
+## 计划范围
+
+每个请求最多 1024 个任务和 32 台运行机。每台机器内的任务按顺序运行，各台机器可并行。计划优先分配可用运行机较少的组，再分配预计耗时较长的组，平局按 ID 决定。下界包含总工时、最大同机组及受限运行机的吞吐量约束。计划耗时来自输入估计。算法是确定性启发式，下界只有在超过预算时才能证明在给定估计与约束下无法达标。
+
+## 本地验证
+
+安装 `toolchain.json` 锁定的 MoonBit 与 Node.js 后，运行 `node scripts/verify.mjs`。脚本执行 Debug、Release 单测和命令行样例，生成 `_build/verification-summary.json` 和本地发布包。验收证据见 [docs/acceptance.md](docs/acceptance.md)。
