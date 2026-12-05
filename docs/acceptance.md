@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.9 publication on 2026-12-06
+
+The release source was `e61297458f670527da7cb310455e08c0eb873c71`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47546127206)
+passed on Windows and Ubuntu. All 32 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The package reproduced the same constrained manifest on both 0.1.8 and 0.1.9. Estimated makespan improved from 24 ms to 18 ms and met the 22 ms budget. The move kept the browser checks together and assigned them to an eligible worker. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47546127261) ran and audited three shards and published a verified timing report for four checks.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.9) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.9.zip)
+matched the publisher archive and registry SHA-256 `7892e5477393d780a0365e73e3d934bc5947b7e6af5be1c6ae113ede0ac96dea`.
+Registry publication timestamp: 2026-12-05T17:10:16.210853+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified capabilities and co-location with the updated planner.
+
 ## Mooncakes 0.1.8 publication on 2026-12-06
 
 The release source was `ccdbfd9783ab93e6a4b68624e32319b49fe99483`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47544457766)
