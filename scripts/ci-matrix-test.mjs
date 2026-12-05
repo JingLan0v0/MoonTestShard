@@ -68,7 +68,7 @@ assert.deepEqual(success.report.checks, [
   { check: 'windows-stdin', worker: 'windows-a', os: 'windows-latest', estimated_ms: 5000, elapsed_ms: 120 },
 ]);
 
-const invalidTiming = elapsed_ms => [
+const withElapsed = elapsed_ms => [
   { ...linux, timings: [{ check: linux.completed[0], elapsed_ms }, linux.timings[1]] }, ...rest,
 ];
 
@@ -94,10 +94,10 @@ const cases = [
   [[{ ...linux, timings: undefined }, ...rest], matrix, 'success', /missing check timings/],
   [[{ ...linux, timings: linux.timings.slice(1) }, ...rest], matrix, 'success', /timed checks differ/],
   [[{ ...linux, timings: linux.timings.toReversed() }, ...rest], matrix, 'success', /timed checks differ/],
-  [invalidTiming(-1), matrix, 'success', /invalid elapsed time/],
-  [invalidTiming(0.5), matrix, 'success', /invalid elapsed time/],
-  [invalidTiming('100'), matrix, 'success', /invalid elapsed time/],
-  [invalidTiming(Number.MAX_SAFE_INTEGER + 1), matrix, 'success', /invalid elapsed time/],
+  [withElapsed(-1), matrix, 'success', /invalid elapsed time/],
+  [withElapsed(0.5), matrix, 'success', /invalid elapsed time/],
+  [withElapsed('100'), matrix, 'success', /invalid elapsed time/],
+  [withElapsed(Number.MAX_SAFE_INTEGER + 1), matrix, 'success', /invalid elapsed time/],
 ];
 
 for (const [receipts, plan, shardResult, expected] of cases) {
@@ -149,6 +149,22 @@ assert.equal(replayAudit.status, 0, replayAudit.stderr);
 assert.deepEqual(replayAudit.report.checks.map(row => row.estimated_ms), [1, 3000, 237, 5000]);
 assert.deepEqual(replayAudit.report.checks.map(row => row.elapsed_ms), [120, 121, 120, 120]);
 
+for (const elapsedMs of [1000000, 1000001, 1020000, Number.MAX_SAFE_INTEGER]) {
+  const longAudit = audit(withElapsed(elapsedMs));
+  assert.equal(longAudit.status, 0, longAudit.stderr);
+  assert.equal(longAudit.report.checks[0].elapsed_ms, elapsedMs);
+  const longReplay = planWith(longAudit.report);
+  assert.equal(longReplay.status, 0, longReplay.stderr);
+  assert.equal(JSON.parse(longReplay.stdout).include[0].estimates_ms[0], 1000000);
+}
+const mixedLength = planWith(
+  { checks: [{ ...historical[0], elapsed_ms: 20000 }] },
+  { checks: [{ ...historical[0], elapsed_ms: 1200000 }] },
+);
+assert.equal(mixedLength.status, 0, mixedLength.stderr);
+assert.equal(JSON.parse(mixedLength.stdout).include[0].estimates_ms[0], 610000);
+console.log('Long measurements round-trip through audit and replay. Only the resulting estimate is bounded.');
+
 const entry = historical[0];
 const consumeOnSecondRunner = { ...historical[1], worker: 'linux-b' };
 const separateRuns = planWith({ checks: [entry] }, { checks: [consumeOnSecondRunner] });
@@ -162,7 +178,7 @@ const historyErrors = [
   [{ checks: [{ ...entry, os: 'windows-latest' }] }, /inconsistent worker/],
   [{ checks: [{ ...entry, worker: 'windows-a', os: 'windows-latest' }] }, /inconsistent worker/],
   [{ checks: [{ ...entry, estimated_ms: 0 }] }, /invalid previous estimate/],
-  ...[-1, 0.5, '120', 1000001, undefined].map(elapsed_ms =>
+  ...[-1, 0.5, '120', Number.MAX_SAFE_INTEGER + 1, undefined].map(elapsed_ms =>
     [{ checks: [{ ...entry, elapsed_ms }] }, /invalid measured time/]),
 ];
 for (const [report, error] of historyErrors) {

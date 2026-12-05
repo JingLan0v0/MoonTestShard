@@ -16,7 +16,7 @@ const runner = new Map([
   ['windows-a', 'windows-latest'],
 ]);
 const suiteOrder = [['build-release', 'run-built-cli']];
-const maxDurationMs = 1000000;
+const maxEstimateMs = 1000000;
 const maxHistoryReports = 16;
 
 function exec(command, args, input, status = 0) {
@@ -62,7 +62,11 @@ function orderedJobs(jobs) {
 }
 
 function isEstimate(value) {
-  return Number.isSafeInteger(value) && value >= 1 && value <= maxDurationMs;
+  return Number.isSafeInteger(value) && value >= 1 && value <= maxEstimateMs;
+}
+
+function isMeasurement(value) {
+  return Number.isSafeInteger(value) && value >= 0;
 }
 
 function estimatesByCheck(input) {
@@ -92,7 +96,7 @@ function addMeasurements(report, jobs, workers, samples) {
       'inconsistent worker in timing report for ' + row.check);
     checkAssignment(job, workers.get(row.worker), groups);
     assert.ok(isEstimate(row.estimated_ms), 'invalid previous estimate for ' + row.check);
-    assert.ok(Number.isSafeInteger(row.elapsed_ms) && row.elapsed_ms >= 0 && row.elapsed_ms <= maxDurationMs,
+    assert.ok(isMeasurement(row.elapsed_ms),
       'invalid measured time for ' + row.check);
     samples.get(row.check).push(row.elapsed_ms);
   }
@@ -115,8 +119,9 @@ function applyHistory(input, historyFiles) {
     values.sort((a, b) => a - b);
     const left = values[Math.floor((values.length - 1) / 2)];
     const right = values[Math.floor(values.length / 2)];
-    // Keep zero measurements in the sample; only the final estimate has a 1 ms floor.
-    job.duration_ms = Math.max(1, Math.round((left + right) / 2));
+    // Keep the original samples. Only the estimate must fit the planner limits.
+    const median = Math.round(left + (right - left) / 2);
+    job.duration_ms = Math.min(maxEstimateMs, Math.max(1, median));
   }
 }
 
@@ -217,7 +222,7 @@ function audit(plan, folder) {
     assert.deepEqual(receipt.timings.map(entry => entry?.check), expected.get(worker),
       'timed checks differ for ' + worker);
     for (const { check, elapsed_ms } of receipt.timings) {
-      assert.ok(Number.isSafeInteger(elapsed_ms) && elapsed_ms >= 0, 'invalid elapsed time for ' + check);
+      assert.ok(isMeasurement(elapsed_ms), 'invalid elapsed time for ' + check);
       measured.set(check, elapsed_ms);
     }
   }
