@@ -41,3 +41,44 @@ test "duration-first order can meet a budget that eligibility-first misses" {
   assert_eq(result.makespan_ms, 15)
   assert_eq(result.within_budget, Some(true))
 }
+
+///|
+test "label intersections retain the worker at bit thirty-one" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    let suffix = if i < 10 { "0" + i.to_string() } else { i.to_string() }
+    let labels = if i == 31 {
+      ["gpu", "windows"]
+    } else if i == 0 {
+      ["gpu"]
+    } else {
+      []
+    }
+    { id: "w" + suffix, labels, }
+  })
+  let jobs : Array[@testshard.Job] = [
+    {
+      id: "engine",
+      duration_ms: Some(11),
+      group: Some("suite"),
+      requires: ["gpu"],
+    },
+    {
+      id: "driver",
+      duration_ms: Some(7),
+      group: Some("suite"),
+      requires: ["windows"],
+    },
+  ]
+  let request : @testshard.Request = {
+    jobs,
+    workers,
+    default_duration_ms: 10,
+    budget_ms: Some(18),
+  }
+  let plan = @testshard.plan(request)
+  assert_eq(plan.shards[31].worker, "w31")
+  assert_eq(plan.shards[31].jobs, ["driver", "engine"])
+  assert_true(plan.shards[0].jobs.is_empty())
+  assert_eq(plan.makespan_ms, 18)
+  assert_eq(plan.lower_bound_ms, 18)
+}

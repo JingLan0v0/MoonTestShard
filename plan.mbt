@@ -28,6 +28,7 @@ fn group_jobs(jobs : Array[Job], default_duration : Int32) -> Array[Batch] {
 priv struct Placement {
   batch : Batch
   eligible : Array[Int32]
+  mask : UInt32
 }
 
 ///|
@@ -35,17 +36,25 @@ fn placements(
   batches : Array[Batch],
   workers : Array[Worker],
 ) -> Array[Placement] raise PlanError {
+  // A worker occupies one bit. A batch must satisfy every job's labels.
+  let label_workers : Map[String, UInt32] = Map([])
+  let mut all_workers = 0U
+  for i, worker in workers {
+    let bit = 1U << i
+    all_workers = all_workers | bit
+    for label in worker.labels {
+      label_workers[label] = label_workers.get(label).unwrap_or(0U) | bit
+    }
+  }
   let result : Array[Placement] = []
   for batch in batches {
-    let eligible : Array[Int32] = []
-    for i, worker in workers {
-      if batch.jobs.all(job => {
-          job.requires.all(label => worker.labels.contains(label))
-        }) {
-        eligible.push(i)
+    let mut mask = all_workers
+    for job in batch.jobs {
+      for label in job.requires {
+        mask = mask & label_workers.get(label).unwrap_or(0U)
       }
     }
-    if eligible.is_empty() {
+    if mask == 0U {
       let first = batch.jobs[0]
       let label = match first.group {
         Some(group) => "group " + group
@@ -53,7 +62,13 @@ fn placements(
       }
       raise PlanError("no eligible worker for " + label)
     }
-    result.push({ batch, eligible, })
+    let eligible : Array[Int32] = []
+    for i in 0..<workers.length() {
+      if (mask & (1U << i)) != 0U {
+        eligible.push(i)
+      }
+    }
+    result.push({ batch, eligible, mask, })
   }
   result.sort_by((a, b) => {
     let limit = a.eligible.length().compare(b.eligible.length())
@@ -75,10 +90,7 @@ fn eligibility_bound(options : Array[Placement]) -> Int32 {
   let counts : Map[UInt32, Int32] = Map([])
   let workloads : Map[UInt32, Int32] = Map([])
   for option in options {
-    let mut mask = 0U
-    for i in option.eligible {
-      mask = mask | (1U << i)
-    }
+    let mask = option.mask
     counts[mask] = option.eligible.length()
     workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
   }
