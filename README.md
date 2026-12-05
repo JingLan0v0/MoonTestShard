@@ -28,3 +28,9 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 ## 本地验证
 
 安装 `toolchain.json` 锁定的 MoonBit 与 Node.js 后，运行 `node scripts/verify.mjs`。脚本执行 Debug、Release 单测和命令行样例，生成 `_build/verification-summary.json` 和本地发布包。验收证据见 [docs/acceptance.md](docs/acceptance.md)。
+
+## Mooncakes 安装
+
+在使用方项目执行 `moon add JingLan0v0/testshard@0.1.0`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
+
+[Mooncakes 0.1.0](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.0) · [发布与验证记录](docs/acceptance.md)

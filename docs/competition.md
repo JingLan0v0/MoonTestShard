@@ -6,9 +6,9 @@ Public rules and the application form were checked on 2026-12-04. This file reco
 | --- | --- |
 | MoonBit is the primary implementation language | Library, product rules, and CLI control flow use MoonBit. The host adapter handles Node I/O. |
 | README, runnable examples, tests | README documents four commands. scripts/verify.mjs checks their results in both build modes. |
-| Public and traceable repository | Local Git history exists. The participant still needs to create the GitHub repository and provide its URL. |
+| Public and traceable repository | [GitHub repository](https://github.com/JingLan0v0/MoonTestShard) with the original Git history. |
 | Valid commits | The form asks for at least ten valid commits. The organizer determines eligibility and how to count work. |
 | New-project application | The participant writes a Markdown application of at most one page, including at least three complete use cases. The form requires participant authorship. |
-| CI and package | Local verification is recorded in acceptance.md. GitHub Actions and Mooncakes require their respective external publication steps. |
+| CI and package | [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47473270277) and [Mooncakes 0.1.0](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.0). See [acceptance evidence](acceptance.md) for the tested source and anonymous install. |
 
 Official [event and acceptance rules](https://moonbitlang.github.io/Hackathon2026/) and [application form](https://bxup9uklfcb.feishu.cn/share/base/form/shrcnWUMlgpbwHaXgzV7HmNhNhg).
