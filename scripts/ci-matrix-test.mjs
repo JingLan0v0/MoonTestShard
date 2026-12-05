@@ -13,11 +13,15 @@ const matrix = {
     { worker: 'windows-a', os: 'windows-latest', checks: ['windows-stdin'] },
   ],
 };
-const correct = matrix.include.map(row => ({
-  worker: row.worker,
-  completed: row.checks,
-  timings: row.checks.map((check, i) => ({ check, elapsed_ms: i + 120 })),
-}));
+function receiptsFor(plan) {
+  return plan.include.map(row => ({
+    worker: row.worker,
+    completed: row.checks,
+    timings: row.checks.map((check, i) => ({ check, elapsed_ms: i + 120 })),
+  }));
+}
+
+const correct = receiptsFor(matrix);
 const linux = correct[0];
 const rest = correct.slice(1);
 
@@ -69,7 +73,14 @@ const invalidTiming = elapsed_ms => [
 ];
 
 const badEstimate = { ...matrix.include[0], estimates_ms: [6000, 0] };
+const wrongLabels = {
+  include: [matrix.include[0],
+    { ...matrix.include[1], checks: ['windows-stdin'] },
+    { ...matrix.include[2], checks: ['debug-units'] },
+  ],
+};
 const cases = [
+  [receiptsFor(wrongLabels), wrongLabels, 'success', /inconsistent worker for windows-stdin/],
   [rest, matrix, 'success', /missing shard receipt: linux-a/],
   [[...correct, { worker: 'other', completed: [] }], matrix, 'success', /unexpected shard artifact/],
   [[{ ...linux, worker: 'linux-b', slot: 'linux-a' }, ...rest], matrix, 'success', /receipt worker mismatch/],
@@ -139,7 +150,12 @@ assert.deepEqual(replayAudit.report.checks.map(row => row.estimated_ms), [1, 300
 assert.deepEqual(replayAudit.report.checks.map(row => row.elapsed_ms), [120, 121, 120, 120]);
 
 const entry = historical[0];
+const consumeOnSecondRunner = { ...historical[1], worker: 'linux-b' };
+const separateRuns = planWith({ checks: [entry] }, { checks: [consumeOnSecondRunner] });
+assert.equal(separateRuns.status, 0, separateRuns.stderr);
+assert.deepEqual(JSON.parse(separateRuns.stdout).include.map(row => row.estimates_ms), [[120, 121], [7000], [5000]]);
 const historyErrors = [
+  [{ checks: [entry, consumeOnSecondRunner] }, /co-located checks split for group cli-handoff/],
   [{ checks: null }, /must contain a checks array/],
   [{ checks: [{ ...entry, check: 'removed-check' }] }, /unknown check/],
   [{ checks: [entry, entry] }, /duplicate check/],

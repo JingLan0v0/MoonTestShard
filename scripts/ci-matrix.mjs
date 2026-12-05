@@ -69,19 +69,28 @@ function estimatesByCheck(input) {
   return new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
 }
 
+function checkAssignment(job, worker, groups) {
+  assert.ok(worker && (job.requires ?? []).every(label => (worker.labels ?? []).includes(label)),
+    'inconsistent worker for ' + job.id);
+  if (job.group === undefined) return;
+  const assigned = groups.get(job.group);
+  assert.ok(assigned === undefined || assigned === worker.id, 'co-located checks split for group ' + job.group);
+  groups.set(job.group, worker.id);
+}
+
 function addMeasurements(report, jobs, workers, samples) {
   assert.ok(Array.isArray(report?.checks) && report.checks.length <= jobs.size,
     'timing report must contain a checks array with at most one row per job');
   const seen = new Set();
+  const groups = new Map();
   for (const row of report.checks) {
     const job = jobs.get(row?.check);
     assert.ok(job, 'unknown check in timing report');
     assert.ok(!seen.has(row.check), 'duplicate check in timing report: ' + row.check);
     seen.add(row.check);
-    const worker = workers.get(row.worker);
-    assert.ok(worker && runner.has(row.worker) && runner.get(row.worker) === row.os &&
-      (job.requires ?? []).every(label => (worker.labels ?? []).includes(label)),
+    assert.ok(runner.has(row.worker) && runner.get(row.worker) === row.os,
       'inconsistent worker in timing report for ' + row.check);
+    checkAssignment(job, workers.get(row.worker), groups);
     assert.ok(isEstimate(row.estimated_ms), 'invalid previous estimate for ' + row.check);
     assert.ok(Number.isSafeInteger(row.elapsed_ms) && row.elapsed_ms >= 0 && row.elapsed_ms <= maxDurationMs,
       'invalid measured time for ' + row.check);
@@ -111,7 +120,10 @@ function applyHistory(input, historyFiles) {
   }
 }
 
-function expectedShards(plan) {
+function expectedShards(plan, input) {
+  const jobSpecs = new Map(input.jobs.map(job => [job.id, job]));
+  const workerSpecs = new Map(input.workers.map(worker => [worker.id, worker]));
+  const groups = new Map();
   assert.ok(Array.isArray(plan?.include) && plan.include.length > 0, 'empty matrix');
   const shards = new Map();
   const assigned = new Set();
@@ -124,7 +136,9 @@ function expectedShards(plan) {
         estimates_ms.every(isEstimate), 'invalid matrix estimates for ' + worker);
     }
     for (const job of jobs) {
-      assert.ok(checks.has(job) && !assigned.has(job), 'unknown or repeated check');
+      const jobSpec = jobSpecs.get(job);
+      assert.ok(jobSpec && checks.has(job) && !assigned.has(job), 'unknown or repeated check');
+      checkAssignment(jobSpec, workerSpecs.get(worker), groups);
       assigned.add(job);
     }
     assert.deepEqual(jobs, orderedJobs(jobs), 'checks out of execution order');
@@ -157,7 +171,7 @@ function matrix(historyFiles) {
     });
   }
   const plan = { include };
-  expectedShards(plan);
+  expectedShards(plan, input);
   return plan;
 }
 
@@ -179,7 +193,8 @@ function execute(worker, jobs, output = receiptsDir) {
 }
 
 function audit(plan, folder) {
-  const expected = expectedShards(plan);
+  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const expected = expectedShards(plan, input);
   const directories = readdirSync(folder, { withFileTypes: true });
   const names = new Set(directories.map(entry => entry.name));
   const measured = new Map();
@@ -207,7 +222,6 @@ function audit(plan, folder) {
     }
   }
 
-  const input = JSON.parse(readFileSync(manifest, 'utf8'));
   const estimates = estimatesByCheck(input);
   return {
     checks: plan.include.flatMap(({ worker, os, checks: jobs, estimates_ms }) => jobs.map((check, i) => {
