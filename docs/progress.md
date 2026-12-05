@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.13
+
+Published on 2026-12-06. Both versions audited the same simulated 1,020,000 ms check and kept the original elapsed time in the receipt report. Version 0.1.12 rejected that report during replay. Version 0.1.13 replayed it with a bounded 1,000,000 ms planning estimate. With a second 200,000 ms measurement, it calculated the raw-sample median of 610,000 ms before clamping. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47549567132) ran and audited three shards and published a verified timing report for four checks.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.12
 
 Published on 2026-12-06. The 0.1.11 CI adapter accepted a timing report that split a co-location group and accepted a receipt set that assigned a Windows-only check to Linux. On 0.1.12 both were rejected without a successful report, while valid partial timing history and the default matrix reproduced their prior results. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548851973) ran and audited three shards and published a verified timing report for four checks.

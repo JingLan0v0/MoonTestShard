@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.13 publication on 2026-12-06
+
+The release source was `f3ced57b38cc8b5b7402c126d88e25114cbfda93`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47549567163)
+passed on Windows and Ubuntu. All 34 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+Both versions audited the same simulated 1,020,000 ms check and kept the original elapsed time in the receipt report. Version 0.1.12 rejected that report during replay. Version 0.1.13 replayed it with a bounded 1,000,000 ms planning estimate. With a second 200,000 ms measurement, it calculated the raw-sample median of 610,000 ms before clamping. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47549567132) ran and audited three shards and published a verified timing report for four checks.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.13) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.13.zip)
+matched the publisher archive and registry SHA-256 `b74a614139541002d933b5a1b3566528dd5d6c425ddd0ad4258cfb1822c48cc3`.
+Registry publication timestamp: 2026-12-05T17:45:41.796241+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed library reproduced the previous co-location and worker-pool lower-bound cases.
+
 ## Mooncakes 0.1.12 publication on 2026-12-06
 
 The release source was `693761f3070905a25544c1cf595abf7ed9c115d4`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548852016)
