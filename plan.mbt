@@ -129,37 +129,102 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
 }
 
 ///|
-fn assign(
-  options : Array[Placement],
-  workers : Array[Worker],
-) -> (Array[Shard], Int32) {
-  let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
-    []
-  })
-  let loads = Array::make(workers.length(), 0)
+priv struct Schedule {
+  options : Array[Placement]
+  worker_of : Array[Int32]
+  loads : Array[Int32]
+  mut makespan : Int32
+}
+
+///|
+fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
+  let worker_of : Array[Int32] = []
+  let loads = Array::make(worker_count, 0)
+  let mut makespan = 0
   for option in options {
-    let estimate = option.batch.estimate
     let mut best = option.eligible[0]
     for index in option.eligible {
       if loads[index] < loads[best] {
         best = index
       }
     }
-    loads[best] += estimate
-    for job in option.batch.jobs {
-      assignments[best].push(job.id)
-    }
+    loads[best] += option.batch.estimate
+    makespan = makespan.max(loads[best])
+    worker_of.push(best)
   }
-  let mut makespan = 0
-  let shards = workers.mapi((i, worker) => {
-    makespan = makespan.max(loads[i])
-    { worker: worker.id, jobs: assignments[i], estimated_ms: loads[i], }
-  })
-  (shards, makespan)
+  { options, worker_of, loads, makespan, }
 }
 
 ///|
-/// Select the better of two deterministic orders when capabilities differ.
+fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
+  let loads = schedule.loads
+  // A pass visits each placement and at most 32 eligible workers.
+  for _ in 0..<16 {
+    if schedule.makespan <= lower_bound {
+      break
+    }
+    let mut busiest = 0
+    let mut other_max = 0
+    for i in 1..<loads.length() {
+      if loads[i] > loads[busiest] {
+        other_max = loads[busiest]
+        busiest = i
+      } else {
+        other_max = other_max.max(loads[i])
+      }
+    }
+    // A single move leaves any other equally busy worker at the maximum.
+    if other_max == schedule.makespan {
+      break
+    }
+    let mut best = schedule.makespan
+    let mut relocation : (Int32, Int32)? = None
+    for i, option in schedule.options {
+      if schedule.worker_of[i] != busiest {
+        continue
+      }
+      let estimate = option.batch.estimate
+      let baseline = other_max.max(loads[busiest] - estimate)
+      for destination in option.eligible {
+        if destination == busiest {
+          continue
+        }
+        let candidate = baseline.max(loads[destination] + estimate)
+        if candidate < best {
+          best = candidate
+          relocation = Some((i, destination))
+        }
+      }
+    }
+    guard relocation is Some((i, destination)) else { break }
+    let estimate = schedule.options[i].batch.estimate
+    loads[busiest] -= estimate
+    loads[destination] += estimate
+    schedule.worker_of[i] = destination
+    schedule.makespan = best
+  }
+}
+
+///|
+fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
+  let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
+    []
+  })
+  for i, option in schedule.options {
+    let jobs = assignments[schedule.worker_of[i]]
+    for job in option.batch.jobs {
+      jobs.push(job.id)
+    }
+  }
+  workers.mapi((i, worker) => {
+    worker: worker.id,
+    jobs: assignments[i],
+    estimated_ms: schedule.loads[i],
+  })
+}
+
+///|
+/// Select a deterministic initial assignment and improve it with whole-group moves.
 pub fn plan(request : Request) -> Plan raise PlanError {
   validate(request)
   let jobs = request.jobs.copy()
@@ -177,12 +242,13 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   let lower = largest
     .max((total + workers.length() - 1) / workers.length())
     .max(eligibility_bound(options, workers.length()))
-  let first = assign(options, workers)
-  let (shards, makespan) = if first.1 > lower &&
+  let first = assign(options, workers.length())
+  let schedule = if first.makespan > lower &&
     options.length() > 1 &&
     options[0].eligible.length() !=
     options[options.length() - 1].eligible.length() {
-    options.sort_by((a, b) => {
+    let duration_first = options.copy()
+    duration_first.sort_by((a, b) => {
       let duration = b.batch.estimate.compare(a.batch.estimate)
       if duration != 0 {
         duration
@@ -190,8 +256,8 @@ pub fn plan(request : Request) -> Plan raise PlanError {
         a.batch.jobs[0].id.compare(b.batch.jobs[0].id)
       }
     })
-    let alternative = assign(options, workers)
-    if alternative.1 < first.1 {
+    let alternative = assign(duration_first, workers.length())
+    if alternative.makespan < first.makespan {
       alternative
     } else {
       first
@@ -199,8 +265,10 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   } else {
     first
   }
+  improve(schedule, lower)
+  let makespan = schedule.makespan
   {
-    shards,
+    shards: make_shards(schedule, workers),
     estimated_jobs: jobs
     .filter(job => job.duration_ms is None)
     .map(job => job.id),

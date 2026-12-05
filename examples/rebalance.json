@@ -1,0 +1,60 @@
+{
+  "workers": [
+    {
+      "id": "a-build",
+      "labels": [
+        "build"
+      ]
+    },
+    {
+      "id": "b-mixed",
+      "labels": [
+        "build",
+        "browser"
+      ]
+    },
+    {
+      "id": "c-browser",
+      "labels": [
+        "browser"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "browser-launch",
+      "duration_ms": 11,
+      "group": "browser-suite",
+      "requires": [
+        "browser"
+      ]
+    },
+    {
+      "id": "browser-report",
+      "duration_ms": 2,
+      "group": "browser-suite"
+    },
+    {
+      "id": "compile-check",
+      "duration_ms": 7,
+      "requires": [
+        "build"
+      ]
+    },
+    {
+      "id": "compile-core",
+      "duration_ms": 15,
+      "requires": [
+        "build"
+      ]
+    },
+    {
+      "id": "compile-tests",
+      "duration_ms": 11,
+      "requires": [
+        "build"
+      ]
+    }
+  ],
+  "budget_ms": 22
+}

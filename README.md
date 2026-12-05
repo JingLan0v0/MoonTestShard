@@ -8,6 +8,7 @@ MoonTestShard 根据历史耗时、运行机标签和同机分组，把测试任
 moon build cmd/main --target js --release --deny-warn
 node _build/js/release/build/cmd/main/main.js examples/parallel.json
 node _build/js/release/build/cmd/main/main.js examples/colocation.json
+node _build/js/release/build/cmd/main/main.js examples/rebalance.json
 node _build/js/release/build/cmd/main/main.js examples/over-budget.json
 node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 ```
@@ -16,6 +17,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 |---|---|
 | `parallel.json` | 两台机器预计各用 100 ms，退出 0 |
 | `colocation.json` | 同组任务进入 GPU 运行机，并记录默认耗时，退出 0 |
+| `rebalance.json` | 移动浏览器任务组和一个编译检查，预计完工时间从初始方案的 24 ms 降至 18 ms，退出 0 |
 | `over-budget.json` | 预算 74 ms，受限运行机下界 75 ms，退出 1 |
 | `infeasible.json` | 同一组的标签要求无法同时满足，退出 2 |
 
@@ -23,7 +25,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 ## 计划范围
 
-每个请求最多 1024 个任务和 32 台运行机。每台机器内的任务按顺序运行，各台机器可并行。计划先尝试优先分配可用运行机较少的组。各组可用运行机数量不同时，也会在首个方案高于下界的情况下尝试按耗时从长到短分配，并保留预计完工时间更短的方案。平局按 ID 决定。下界包含总工时、最大同机组和受限运行机的吞吐量约束，也会合并相互重叠的受限运行机集合来核算它们必须共同承担的工时。计划耗时来自输入估计。算法是确定性启发式，下界只有在超过预算时才能证明在给定估计与约束下无法达标。
+每个请求最多 1024 个任务和 32 台运行机。每台机器内的任务按顺序运行，各台机器可并行。计划先尝试优先分配可用运行机较少的组。各组可用运行机数量不同时，也会在首个方案高于下界的情况下尝试按耗时从长到短分配，并保留预计完工时间更短的方案。平局按 ID 决定。高于下界时，最多尝试 16 次整组移动。每次仅在唯一最忙的运行机上寻找可以转移的任务组，且只采纳能缩短全局预计完工时间的移动。下界包含总工时、最大同机组和受限运行机的吞吐量约束，也会合并相互重叠的受限运行机集合来核算它们必须共同承担的工时。计划耗时来自输入估计。算法是确定性启发式，下界只有在超过预算时才能证明在给定估计与约束下无法达标。
 
 ## 本地验证
 

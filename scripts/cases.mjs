@@ -33,16 +33,27 @@ function inspect(plan, request) {
   assert.deepEqual(plan.estimated_jobs, request.jobs.filter(j => j.duration_ms === undefined).map(j => j.id).sort());
 }
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
     assert.deepEqual(check({ ...request, jobs: request.jobs.toReversed(), workers: request.workers.toReversed() }, status), output);
   }
-  assert.equal(file('parallel', 0).makespan_ms, 100);
+  const parallel = file('parallel', 0);
+  assert.equal(parallel.makespan_ms, 100);
+  assert.deepEqual(parallel.shards.map(shard => shard.jobs),
+    [['compile', 'docs'], ['integration', 'lint']]);
+  const improved = file('rebalance', 0);
+  assert.equal(improved.makespan_ms, 18);
+  assert.equal(improved.lower_bound_ms, 17);
+  assert.equal(improved.within_budget, true);
+  assert.deepEqual(improved.shards.map(shard => shard.jobs), [
+    ['compile-core'], ['compile-tests', 'compile-check'], ['browser-launch', 'browser-report'],
+  ]);
   const over = file('over-budget', 1);
   assert.equal(over.lower_bound_ms, 75);
   assert.equal(over.within_budget, false);
+  assert.deepEqual(over.shards.map(shard => shard.jobs), [[], ['one', 'two'], ['three']]);
   assert.match(file('infeasible', 2), /no eligible worker for group coupled/);
   let seed = 497;
   function next(bound) {
@@ -61,5 +72,5 @@ export function verify({ check, file, fixture }) {
   }
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 4, seededPartitionChecks: 12, reversedManifestChecks: 3 };
+  return { fixtureFiles: 5, seededPartitionChecks: 12, reversedManifestChecks: 4, rebalancedMakespanMs: 18 };
 }
