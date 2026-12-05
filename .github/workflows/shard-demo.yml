@@ -72,3 +72,9 @@ jobs:
           MOON_SHARD_MATRIX: ${{ needs.plan.outputs.matrix }}
           MOON_SHARD_RESULT: ${{ needs.shard.result }}
           MOON_SHARD_RECEIPT_DIR: _build/downloaded-shard-receipts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timing-report
+          path: _build/shard-timings.json
+          if-no-files-found: error
+          overwrite: true

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -96,19 +97,23 @@ function execute(worker, jobs, output = receiptsDir) {
   assert.ok(Array.isArray(jobs) && jobs.length > 0 && new Set(jobs).size === jobs.length);
   assert.ok(jobs.every(job => checks.has(job)));
   const completed = [];
+  const timings = [];
   for (const job of orderedJobs(jobs)) {
+    const started = performance.now();
     checks.get(job)();
+    timings.push({ check: job, elapsed_ms: Math.round(performance.now() - started) });
     completed.push(job);
     console.log(worker, job, 'PASS');
   }
   mkdirSync(output, { recursive: true });
-  writeFileSync(path.join(output, worker + '.json'), JSON.stringify({ worker, completed }) + '\n');
+  writeFileSync(path.join(output, worker + '.json'), JSON.stringify({ worker, completed, timings }) + '\n');
 }
 
 function audit(plan, folder) {
   const expected = expectedShards(plan);
   const directories = readdirSync(folder, { withFileTypes: true });
   const names = new Set(directories.map(entry => entry.name));
+  const measured = new Map();
   for (const worker of expected.keys()) {
     assert.ok(names.has('shard-' + worker), 'missing shard receipt: ' + worker);
   }
@@ -124,8 +129,30 @@ function audit(plan, folder) {
     const receipt = JSON.parse(readFileSync(path.join(directory, filename), 'utf8'));
     assert.equal(receipt?.worker, worker, 'receipt worker mismatch');
     assert.deepEqual(receipt.completed, expected.get(worker), 'completed checks differ for ' + worker);
+    assert.ok(Array.isArray(receipt.timings), 'missing check timings for ' + worker);
+    assert.deepEqual(receipt.timings.map(entry => entry?.check), expected.get(worker),
+      'timed checks differ for ' + worker);
+    for (const { check, elapsed_ms } of receipt.timings) {
+      assert.ok(Number.isSafeInteger(elapsed_ms) && elapsed_ms >= 0, 'invalid elapsed time for ' + check);
+      measured.set(check, elapsed_ms);
+    }
   }
-  return 'AUDIT PASS ' + expected.size + ' shards, ' + checks.size + ' checks';
+
+  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const estimates = new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
+  return {
+    checks: plan.include.flatMap(({ worker, os, checks: jobs }) => jobs.map(check => {
+      const estimated_ms = estimates.get(check);
+      assert.ok(Number.isSafeInteger(estimated_ms) && estimated_ms > 0, 'missing plan estimate for ' + check);
+      return { check, worker, os, estimated_ms, elapsed_ms: measured.get(check) };
+    })),
+  };
+}
+
+function saveAudit(plan, report, file) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(report, null, 2) + '\n');
+  console.log('AUDIT PASS ' + plan.include.length + ' shards, ' + report.checks.length + ' checks');
 }
 
 switch (process.argv[2]) {
@@ -140,23 +167,25 @@ switch (process.argv[2]) {
     break;
   case 'audit': {
     assert.ok(process.env.MOON_SHARD_RECEIPT_DIR, 'receipt directory required');
-    const summary = audit(JSON.parse(process.env.MOON_SHARD_MATRIX || 'null'),
-      process.env.MOON_SHARD_RECEIPT_DIR);
+    const plan = JSON.parse(process.env.MOON_SHARD_MATRIX || 'null');
+    const report = audit(plan, process.env.MOON_SHARD_RECEIPT_DIR);
     if (process.env.MOON_SHARD_RESULT !== undefined) {
       assert.equal(process.env.MOON_SHARD_RESULT, 'success', 'shard jobs failed');
     }
-    console.log(summary);
+    const file = process.env.MOON_SHARD_TIMING_REPORT || path.join(root, '_build', 'shard-timings.json');
+    saveAudit(plan, report, file);
     break;
   }
   case 'local': {
     const plan = matrix();
     mkdirSync(receiptsDir, { recursive: true });
     const folder = mkdtempSync(path.join(receiptsDir, 'local-'));
+    const artifacts = path.join(folder, 'receipts');
     for (const row of plan.include) {
-      execute(row.worker, row.checks, path.join(folder, 'shard-' + row.worker));
+      execute(row.worker, row.checks, path.join(artifacts, 'shard-' + row.worker));
     }
-    console.log(audit(plan, folder));
-    console.log('Receipts:', folder);
+    saveAudit(plan, audit(plan, artifacts), path.join(folder, 'shard-timings.json'));
+    console.log('Receipts and timing report:', folder);
     break;
   }
   default:
