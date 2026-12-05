@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.4
+
+Published on 2026-12-05. The [actual dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47521783517) planned and ran three shards, including a same-runner build and CLI consumer on Linux and stdin checks on Windows. GitHub recorded the three receipt artifacts: shard-linux-a, shard-linux-b, shard-windows-a.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.3
 
 Published on 2026-12-05. The overlapping-pool example raised the proven lower bound from 45 ms to 60 ms for a 55 ms budget. The estimated plan remained 90 ms. An independent exhaustive assignment checker verified all 32 generated workloads, preserving the plans and checking the new bounds against each optimum.
