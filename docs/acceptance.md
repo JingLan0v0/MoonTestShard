@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.12 publication on 2026-12-06
+
+The release source was `693761f3070905a25544c1cf595abf7ed9c115d4`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548852016)
+passed on Windows and Ubuntu. All 34 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The 0.1.11 CI adapter accepted a timing report that split a co-location group and accepted a receipt set that assigned a Windows-only check to Linux. On 0.1.12 both were rejected without a successful report, while valid partial timing history and the default matrix reproduced their prior results. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548851973) ran and audited three shards and published a verified timing report for four checks.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.12) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.12.zip)
+matched the publisher archive and registry SHA-256 `b4167407b34eebabc1300801bb48c87e9f3e86dbb28a064233c17e3b0cbdf466`.
+Registry publication timestamp: 2026-12-05T17:38:03.799428+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed library reproduced the previous co-location and worker-pool lower-bound cases.
+
 ## Mooncakes 0.1.11 publication on 2026-12-06
 
 The release source was `0e6ed20bedd3ce2ab5fae0abb0e530ecf91bebde`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548142248)

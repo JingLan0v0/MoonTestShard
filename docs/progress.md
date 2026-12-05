@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.12
+
+Published on 2026-12-06. The 0.1.11 CI adapter accepted a timing report that split a co-location group and accepted a receipt set that assigned a Windows-only check to Linux. On 0.1.12 both were rejected without a successful report, while valid partial timing history and the default matrix reproduced their prior results. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548851973) ran and audited three shards and published a verified timing report for four checks.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.11
 
 Published on 2026-12-06. The same fixture produced the same schedule on 0.1.10 and 0.1.11. The capacity lower bound rose from 36 ms to 47 ms, above the 45 ms budget. Enumerating every eligible assignment confirmed that the fastest schedule under the supplied estimates takes 47 ms. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548142340) ran and audited three shards and published a verified timing report for four checks.
