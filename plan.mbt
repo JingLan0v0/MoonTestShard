@@ -85,25 +85,45 @@ fn placements(
 }
 
 ///|
-fn eligibility_bound(options : Array[Placement]) -> Int32 {
-  // All work whose eligible workers are a subset of these workers must fit here.
-  let counts : Map[UInt32, Int32] = Map([])
+fn work_bound(mask : UInt32, workloads : Map[UInt32, Int32]) -> Int32 {
+  let mut work = 0
+  for candidate in workloads.keys() {
+    if (candidate & mask) == candidate {
+      work += workloads[candidate]
+    }
+  }
+  let count = mask.popcnt()
+  (work + count - 1) / count
+}
+
+///|
+fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 {
   let workloads : Map[UInt32, Int32] = Map([])
   for option in options {
     let mask = option.mask
-    counts[mask] = option.eligible.length()
     workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
   }
+  let pools : Array[UInt32] = []
   let mut lower = 0
-  for mask in counts.keys() {
-    let mut work = 0
-    for candidate in workloads.keys() {
-      if (candidate & mask) == candidate {
-        work += workloads[candidate]
+  for mask in workloads.keys() {
+    lower = lower.max(work_bound(mask, workloads))
+    // Fully flexible work can run outside any constrained pool.
+    if mask.popcnt() == worker_count {
+      continue
+    }
+    let mut merged = mask
+    let mut i = 0
+    while i < pools.length() {
+      if (pools[i] & merged) == 0U {
+        i += 1
+      } else {
+        merged = merged | pools.remove(i)
       }
     }
-    let n = counts[mask]
-    lower = lower.max((work + n - 1) / n)
+    pools.push(merged)
+  }
+  for mask in pools {
+    lower = lower.max(work_bound(mask, workloads))
   }
   lower
 }
@@ -156,7 +176,7 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   }
   let lower = largest
     .max((total + workers.length() - 1) / workers.length())
-    .max(eligibility_bound(options))
+    .max(eligibility_bound(options, workers.length()))
   let first = assign(options, workers)
   let (shards, makespan) = if first.1 > lower &&
     options.length() > 1 &&
