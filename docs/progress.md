@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.3
+
+Published on 2026-12-05. The overlapping-pool example raised the proven lower bound from 45 ms to 60 ms for a 55 ms budget. The estimated plan remained 90 ms. An independent exhaustive assignment checker verified all 32 generated workloads, preserving the plans and checking the new bounds against each optimum.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.2
 
 Published on 2026-12-05. The 4 CLI fixtures and 40 seeded manifests produced identical results. Local medians for 35 plans with 32 workers, 1024 jobs and 16 labels per job were 746.4 ms before and 223.5 ms after.

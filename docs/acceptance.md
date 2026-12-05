@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.3 publication on 2026-12-05
+
+The release source was `8e302cf5643af143a539b21cd70d283fc47e2f65`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47508522885)
+passed on Windows and Ubuntu. All 27 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The overlapping-pool example raised the proven lower bound from 45 ms to 60 ms for a 55 ms budget. The estimated plan remained 90 ms. An independent exhaustive assignment checker verified all 32 generated workloads, preserving the plans and checking the new bounds against each optimum.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.3) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.3.zip)
+matched the publisher archive and registry SHA-256 `a0e9bf15b131f7908f846a4a4757416e5a1a54b93d45adb1c8524f61e8c5c515`.
+Registry publication timestamp: 2026-12-05T10:17:31.003122+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer reproduced the overlapping-pool lower bound and budget verdict.
+
 ## Mooncakes 0.1.2 publication on 2026-12-05
 
 The release source was `ebd9be790db10f053d03c9d7b519aa8a88e7214d`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47507518677)
