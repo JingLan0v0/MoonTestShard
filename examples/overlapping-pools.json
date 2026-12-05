@@ -1,0 +1,19 @@
+{
+  "workers": [
+    { "id": "linux-a", "labels": ["build"] },
+    { "id": "linux-b", "labels": ["build", "browser"] },
+    { "id": "linux-c", "labels": ["browser", "probe"] },
+    { "id": "linux-d", "labels": ["probe"] },
+    { "id": "linux-spare" }
+  ],
+  "jobs": [
+    { "id": "build-compile", "duration_ms": 24, "requires": ["build"] },
+    { "id": "build-lint", "duration_ms": 23, "requires": ["build"] },
+    { "id": "build-static", "duration_ms": 23, "requires": ["build"] },
+    { "id": "browser-core", "duration_ms": 24, "requires": ["browser"] },
+    { "id": "browser-report", "duration_ms": 23, "requires": ["browser"] },
+    { "id": "browser-smoke", "duration_ms": 23, "requires": ["browser"] },
+    { "id": "runner-probe", "duration_ms": 1, "requires": ["probe"] }
+  ],
+  "budget_ms": 45
+}

@@ -104,12 +104,17 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
     workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
   }
   let pools : Array[UInt32] = []
+  let constrained : Array[UInt32] = []
   let mut lower = 0
   for mask in workloads.keys() {
     lower = lower.max(work_bound(mask, workloads))
     // Fully flexible work can run outside any constrained pool.
     if mask.popcnt() == worker_count {
       continue
+    }
+    // A singleton cannot overlap another mask without being a subset.
+    if mask.popcnt() > 1 {
+      constrained.push(mask)
     }
     let mut merged = mask
     let mut i = 0
@@ -124,6 +129,29 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
   }
   for mask in pools {
     lower = lower.max(work_bound(mask, workloads))
+  }
+  // A light batch can connect a busy subpool to an otherwise idle runner.
+  // Check overlapping mask pairs as well as the fully connected pools.
+  let checked : Map[UInt32, Bool] = Map([])
+  let mut remaining_pairs = 512
+  for i, left in constrained {
+    for j in (i + 1)..<constrained.length() {
+      if remaining_pairs == 0 {
+        return lower
+      }
+      remaining_pairs -= 1
+      let right = constrained[j]
+      let union = left | right
+      if (left & right) == 0U ||
+        union.popcnt() == worker_count ||
+        workloads.contains(union) ||
+        pools.contains(union) ||
+        checked.contains(union) {
+        continue
+      }
+      checked[union] = true
+      lower = lower.max(work_bound(union, workloads))
+    }
   }
   lower
 }

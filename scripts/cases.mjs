@@ -33,7 +33,7 @@ function inspect(plan, request) {
   assert.deepEqual(plan.estimated_jobs, request.jobs.filter(j => j.duration_ms === undefined).map(j => j.id).sort());
 }
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['overlapping-pools', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -67,6 +67,10 @@ export function verify({ check, file, fixture }) {
   inspect(blockedExchange, noBrowserOnThird);
   assert.equal(blockedExchange.makespan_ms, 30);
   assert.equal(blockedExchange.within_budget, false);
+  const overlapping = file('overlapping-pools', 1);
+  assert.equal(overlapping.lower_bound_ms, 47);
+  assert.equal(overlapping.makespan_ms, 47);
+  assert.equal(overlapping.within_budget, false);
   const over = file('over-budget', 1);
   assert.equal(over.lower_bound_ms, 75);
   assert.equal(over.within_budget, false);
@@ -89,5 +93,5 @@ export function verify({ check, file, fixture }) {
   }
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 6, seededPartitionChecks: 12, reversedManifestChecks: 5, rebalancedMakespanMs: 18, exchangedMakespanMs: 27 };
+  return { fixtureFiles: 7, seededPartitionChecks: 12, reversedManifestChecks: 6, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, overlappingLowerBoundMs: 47 };
 }
