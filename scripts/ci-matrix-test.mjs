@@ -68,6 +68,7 @@ const invalidTiming = elapsed_ms => [
   { ...linux, timings: [{ check: linux.completed[0], elapsed_ms }, linux.timings[1]] }, ...rest,
 ];
 
+const badEstimate = { ...matrix.include[0], estimates_ms: [6000, 0] };
 const cases = [
   [rest, matrix, 'success', /missing shard receipt: linux-a/],
   [[...correct, { worker: 'other', completed: [] }], matrix, 'success', /unexpected shard artifact/],
@@ -78,6 +79,7 @@ const cases = [
   [[{ ...linux, completed: linux.completed.toReversed() }, ...rest], matrix, 'success', /completed checks differ/],
   [correct, { include: [...matrix.include, matrix.include[0]] }, 'success', /duplicate matrix worker/],
   [correct, matrix, 'failure', /shard jobs failed/],
+  [correct, { include: [badEstimate, ...matrix.include.slice(1)] }, 'success', /invalid matrix estimates/],
   [[{ ...linux, timings: undefined }, ...rest], matrix, 'success', /missing check timings/],
   [[{ ...linux, timings: linux.timings.slice(1) }, ...rest], matrix, 'success', /timed checks differ/],
   [[{ ...linux, timings: linux.timings.toReversed() }, ...rest], matrix, 'success', /timed checks differ/],
@@ -95,3 +97,58 @@ for (const [receipts, plan, shardResult, expected] of cases) {
   assert.equal(rejected.report, undefined);
 }
 console.log('Receipt audit accepted its complete fixture and rejected', cases.length, 'inconsistent cases.');
+
+function planWith(report) {
+  const base = realpathSync(tmpdir());
+  const folder = mkdtempSync(path.join(base, 'moonbit-shard-history-'));
+  try {
+    const reportFile = path.join(folder, 'shard-timings.json');
+    writeFileSync(reportFile, JSON.stringify(report));
+    const result = spawnSync(process.execPath, [cli, 'plan', reportFile], {
+      encoding: 'utf8',
+      timeout: 15000,
+      env: { ...process.env, GITHUB_OUTPUT: '' },
+    });
+    assert.ifError(result.error);
+    assert.equal(readFileSync(reportFile, 'utf8'), JSON.stringify(report));
+    return result;
+  } finally {
+    assert.equal(path.dirname(realpathSync(folder)), base);
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const historical = success.report.checks;
+const complete = planWith(success.report);
+assert.equal(complete.status, 0, complete.stderr);
+assert.deepEqual(JSON.parse(complete.stdout).include.map(row => row.estimates_ms), [[120, 121], [120], [120]]);
+
+const partial = planWith({ checks: [{ ...historical[0], elapsed_ms: 0 }, { ...historical[2], elapsed_ms: 237 }] });
+assert.equal(partial.status, 0, partial.stderr);
+const replayed = JSON.parse(partial.stdout);
+assert.deepEqual(replayed.include.map(({ estimates_ms, ...row }) => row), matrix.include);
+assert.deepEqual(replayed.include.map(row => row.estimates_ms), [[1, 3000], [237], [5000]]);
+const replayAudit = audit(correct, replayed);
+assert.equal(replayAudit.status, 0, replayAudit.stderr);
+assert.deepEqual(replayAudit.report.checks.map(row => row.estimated_ms), [1, 3000, 237, 5000]);
+assert.deepEqual(replayAudit.report.checks.map(row => row.elapsed_ms), [120, 121, 120, 120]);
+
+const entry = historical[0];
+const historyErrors = [
+  [{ checks: null }, /must contain a checks array/],
+  [{ checks: [{ ...entry, check: 'removed-check' }] }, /unknown check/],
+  [{ checks: [entry, entry] }, /duplicate check/],
+  [{ checks: [{ ...entry, os: 'windows-latest' }] }, /inconsistent worker/],
+  [{ checks: [{ ...entry, worker: 'windows-a', os: 'windows-latest' }] }, /inconsistent worker/],
+  [{ checks: [{ ...entry, estimated_ms: 0 }] }, /invalid previous estimate/],
+  ...[-1, 0.5, '120', 1000001, undefined].map(elapsed_ms =>
+    [{ checks: [{ ...entry, elapsed_ms }] }, /invalid measured time/]),
+];
+for (const [report, error] of historyErrors) {
+  const rejected = planWith(report);
+  assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+  assert.equal(rejected.stdout, '');
+  assert.match(rejected.stderr, error);
+}
+console.log('Timing replay retained missing estimates, carried effective estimates into audit and rejected',
+  historyErrors.length, 'invalid reports.');

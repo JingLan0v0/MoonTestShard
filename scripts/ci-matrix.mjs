@@ -16,6 +16,7 @@ const runner = new Map([
   ['windows-a', 'windows-latest'],
 ]);
 const suiteOrder = [['build-release', 'run-built-cli']];
+const maxDurationMs = 1000000;
 
 function exec(command, args, input, status = 0) {
   const result = spawnSync(command, args, {
@@ -59,14 +60,49 @@ function orderedJobs(jobs) {
   return jobs.toSorted((a, b) => knownOrder.indexOf(a) - knownOrder.indexOf(b));
 }
 
+function isEstimate(value) {
+  return Number.isSafeInteger(value) && value >= 1 && value <= maxDurationMs;
+}
+
+function estimatesByCheck(input) {
+  return new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
+}
+
+function applyHistory(input, report) {
+  const jobs = new Map(input.jobs.map(job => [job.id, job]));
+  const workers = new Map(input.workers.map(worker => [worker.id, worker]));
+  assert.ok(Array.isArray(report?.checks) && report.checks.length <= jobs.size,
+    'timing report must contain a checks array with at most one row per job');
+  const seen = new Set();
+  for (const row of report.checks) {
+    const job = jobs.get(row?.check);
+    assert.ok(job, 'unknown check in timing report');
+    assert.ok(!seen.has(row.check), 'duplicate check in timing report: ' + row.check);
+    seen.add(row.check);
+    const worker = workers.get(row.worker);
+    assert.ok(worker && runner.has(row.worker) && runner.get(row.worker) === row.os &&
+      (job.requires ?? []).every(label => (worker.labels ?? []).includes(label)),
+      'inconsistent worker in timing report for ' + row.check);
+    assert.ok(isEstimate(row.estimated_ms), 'invalid previous estimate for ' + row.check);
+    assert.ok(Number.isSafeInteger(row.elapsed_ms) && row.elapsed_ms >= 0 && row.elapsed_ms <= maxDurationMs,
+      'invalid measured time for ' + row.check);
+    // A time rounded to zero is a real measurement; the planner's minimum is 1 ms.
+    job.duration_ms = Math.max(1, row.elapsed_ms);
+  }
+}
+
 function expectedShards(plan) {
   assert.ok(Array.isArray(plan?.include) && plan.include.length > 0, 'empty matrix');
   const shards = new Map();
   const assigned = new Set();
-  for (const { worker, os, checks: jobs } of plan.include) {
+  for (const { worker, os, checks: jobs, estimates_ms } of plan.include) {
     assert.ok(runner.has(worker) && runner.get(worker) === os, 'unknown worker or runner');
     assert.ok(!shards.has(worker), 'duplicate matrix worker');
     assert.ok(Array.isArray(jobs) && jobs.length > 0, 'empty shard');
+    if (estimates_ms !== undefined) {
+      assert.ok(Array.isArray(estimates_ms) && estimates_ms.length === jobs.length &&
+        estimates_ms.every(isEstimate), 'invalid matrix estimates for ' + worker);
+    }
     for (const job of jobs) {
       assert.ok(checks.has(job) && !assigned.has(job), 'unknown or repeated check');
       assigned.add(job);
@@ -78,14 +114,26 @@ function expectedShards(plan) {
   return shards;
 }
 
-function matrix() {
+function matrix(historyFile) {
+  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  if (historyFile !== undefined) applyHistory(input, JSON.parse(readFileSync(historyFile, 'utf8')));
   build();
-  const { shards } = JSON.parse(exec(process.execPath, [cli, manifest]));
+  const output = historyFile === undefined
+    ? exec(process.execPath, [cli, manifest])
+    : exec(process.execPath, [cli, '-'], JSON.stringify(input));
+  const { shards } = JSON.parse(output);
+  const estimates = estimatesByCheck(input);
   const include = [];
   for (const shard of shards) {
     assert.ok(runner.has(shard.worker));
     if (shard.jobs.length === 0) continue;
-    include.push({ worker: shard.worker, os: runner.get(shard.worker), checks: orderedJobs(shard.jobs) });
+    const workerChecks = orderedJobs(shard.jobs);
+    const estimates_ms = workerChecks.map(check => estimates.get(check));
+    assert.equal(estimates_ms.reduce((total, estimate) => total + estimate, 0), shard.estimated_ms,
+      'matrix estimates differ from planner output for ' + shard.worker);
+    include.push({
+      worker: shard.worker, os: runner.get(shard.worker), checks: workerChecks, estimates_ms,
+    });
   }
   const plan = { include };
   expectedShards(plan);
@@ -139,11 +187,11 @@ function audit(plan, folder) {
   }
 
   const input = JSON.parse(readFileSync(manifest, 'utf8'));
-  const estimates = new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
+  const estimates = estimatesByCheck(input);
   return {
-    checks: plan.include.flatMap(({ worker, os, checks: jobs }) => jobs.map(check => {
-      const estimated_ms = estimates.get(check);
-      assert.ok(Number.isSafeInteger(estimated_ms) && estimated_ms > 0, 'missing plan estimate for ' + check);
+    checks: plan.include.flatMap(({ worker, os, checks: jobs, estimates_ms }) => jobs.map((check, i) => {
+      const estimated_ms = estimates_ms?.[i] ?? estimates.get(check);
+      assert.ok(isEstimate(estimated_ms), 'missing plan estimate for ' + check);
       return { check, worker, os, estimated_ms, elapsed_ms: measured.get(check) };
     })),
   };
@@ -157,7 +205,8 @@ function saveAudit(plan, report, file) {
 
 switch (process.argv[2]) {
   case 'plan': {
-    const json = JSON.stringify(matrix());
+    assert.ok(process.argv.length <= 4, 'usage: plan [prior-timing-report.json]');
+    const json = JSON.stringify(matrix(process.argv[3]));
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + json + '\n');
     console.log(json);
     break;
@@ -177,7 +226,8 @@ switch (process.argv[2]) {
     break;
   }
   case 'local': {
-    const plan = matrix();
+    assert.ok(process.argv.length <= 4, 'usage: local [prior-timing-report.json]');
+    const plan = matrix(process.argv[3]);
     mkdirSync(receiptsDir, { recursive: true });
     const folder = mkdtempSync(path.join(receiptsDir, 'local-'));
     const artifacts = path.join(folder, 'receipts');
