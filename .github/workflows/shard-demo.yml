@@ -51,3 +51,24 @@ jobs:
           name: shard-${{ matrix.worker }}
           path: _build/shard-receipts/${{ matrix.worker }}.json
           if-no-files-found: error
+          overwrite: true
+  audit:
+    name: Audit shard receipts
+    needs: [plan, shard]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: _build/downloaded-shard-receipts
+      - name: Verify receipts against the original matrix
+        run: node scripts/ci-matrix.mjs audit
+        env:
+          MOON_SHARD_MATRIX: ${{ needs.plan.outputs.matrix }}
+          MOON_SHARD_RESULT: ${{ needs.shard.result }}
+          MOON_SHARD_RECEIPT_DIR: _build/downloaded-shard-receipts
