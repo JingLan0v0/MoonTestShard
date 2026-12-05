@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.1
+
+Published on 2026-12-05. The constrained fixture improved from 17 ms to 15 ms estimated makespan and met its 16 ms budget. An independent check of 32 generated manifests found no increases in estimated makespan and replayed worker eligibility and group placement.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.0
 
 The first local MVP was verified on 2026-12-04. See the README for the build
