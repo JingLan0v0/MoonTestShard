@@ -156,9 +156,67 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
 }
 
 ///|
+fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
+  let loads = schedule.loads
+  let worker_of = schedule.worker_of
+  let options = schedule.options
+  let busiest_bit = 1U << busiest
+  let departures : Array[Int32] = []
+  let arrivals : Array[Int32] = []
+  for i, option in options {
+    if worker_of[i] == busiest {
+      if option.eligible.length() > 1 {
+        departures.push(i)
+      }
+    } else if (option.mask & busiest_bit) != 0U {
+      arrivals.push(i)
+    }
+  }
+  // Limit the search in large manifests while retaining deterministic order.
+  let pair_budget = 2048
+  let mut evaluated = 0
+  let mut best = schedule.makespan
+  let mut swap : (Int32, Int32, Int32)? = None
+  for i in departures {
+    if evaluated == pair_budget {
+      break
+    }
+    let outgoing = options[i]
+    for j in arrivals {
+      if evaluated == pair_budget {
+        break
+      }
+      evaluated += 1
+      let destination = worker_of[j]
+      let delta = outgoing.batch.estimate - options[j].batch.estimate
+      if delta <= 0 || (outgoing.mask & (1U << destination)) == 0U {
+        continue
+      }
+      // The destination's load increases, so other_max remains a valid
+      // baseline even when that load is the old second-largest one.
+      let candidate = other_max
+        .max(loads[busiest] - delta)
+        .max(loads[destination] + delta)
+      if candidate < best {
+        best = candidate
+        swap = Some((i, j, delta))
+      }
+    }
+  }
+  guard swap is Some((i, j, delta)) else { return false }
+  let destination = worker_of[j]
+  loads[busiest] -= delta
+  loads[destination] += delta
+  worker_of[i] = destination
+  worker_of[j] = busiest
+  schedule.makespan = best
+  true
+}
+
+///|
 fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
   let loads = schedule.loads
-  // A pass visits each placement and at most 32 eligible workers.
+  // Each pass tries a move first, then a bounded exchange if moves stall.
   for _ in 0..<16 {
     if schedule.makespan <= lower_bound {
       break
@@ -173,7 +231,7 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
         other_max = other_max.max(loads[i])
       }
     }
-    // A single move leaves any other equally busy worker at the maximum.
+    // A move or exchange cannot strictly lower tied maximum loads.
     if other_max == schedule.makespan {
       break
     }
@@ -196,7 +254,12 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
         }
       }
     }
-    guard relocation is Some((i, destination)) else { break }
+    guard relocation is Some((i, destination)) else {
+      if exchange(schedule, busiest, other_max) {
+        continue
+      }
+      break
+    }
     let estimate = schedule.options[i].batch.estimate
     loads[busiest] -= estimate
     loads[destination] += estimate
@@ -224,7 +287,7 @@ fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
 }
 
 ///|
-/// Select a deterministic initial assignment and improve it with whole-group moves.
+/// Select a deterministic initial assignment and improve it with whole-group moves and exchanges.
 pub fn plan(request : Request) -> Plan raise PlanError {
   validate(request)
   let jobs = request.jobs.copy()

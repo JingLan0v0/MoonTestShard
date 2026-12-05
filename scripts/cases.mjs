@@ -33,7 +33,7 @@ function inspect(plan, request) {
   assert.deepEqual(plan.estimated_jobs, request.jobs.filter(j => j.duration_ms === undefined).map(j => j.id).sort());
 }
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -50,6 +50,23 @@ export function verify({ check, file, fixture }) {
   assert.deepEqual(improved.shards.map(shard => shard.jobs), [
     ['compile-core'], ['compile-tests', 'compile-check'], ['browser-launch', 'browser-report'],
   ]);
+  const exchanged = file('exchange', 0);
+  assert.equal(exchanged.makespan_ms, 27);
+  assert.equal(exchanged.within_budget, true);
+  assert.deepEqual(exchanged.shards.map(shard => shard.jobs), [
+    ['docs-generate', 'docs-lint'], ['build-compile', 'build-package'],
+    ['native-tests', 'browser-launch', 'browser-report'],
+  ]);
+  const exchangeRequest = fixture('exchange');
+  const noBrowserOnThird = {
+    ...exchangeRequest,
+    workers: exchangeRequest.workers.map(worker =>
+      worker.id === 'linux-c' ? { ...worker, labels: ['native'] } : worker),
+  };
+  const blockedExchange = check(noBrowserOnThird, 1);
+  inspect(blockedExchange, noBrowserOnThird);
+  assert.equal(blockedExchange.makespan_ms, 30);
+  assert.equal(blockedExchange.within_budget, false);
   const over = file('over-budget', 1);
   assert.equal(over.lower_bound_ms, 75);
   assert.equal(over.within_budget, false);
@@ -72,5 +89,5 @@ export function verify({ check, file, fixture }) {
   }
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 5, seededPartitionChecks: 12, reversedManifestChecks: 4, rebalancedMakespanMs: 18 };
+  return { fixtureFiles: 6, seededPartitionChecks: 12, reversedManifestChecks: 5, rebalancedMakespanMs: 18, exchangedMakespanMs: 27 };
 }

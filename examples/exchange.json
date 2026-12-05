@@ -1,0 +1,17 @@
+{
+  "workers": [
+    { "id": "linux-a", "labels": ["docs"] },
+    { "id": "linux-b", "labels": ["browser"] },
+    { "id": "linux-c", "labels": ["browser", "native"] }
+  ],
+  "jobs": [
+    { "id": "docs-generate", "duration_ms": 12, "requires": ["docs"] },
+    { "id": "docs-lint", "duration_ms": 4, "requires": ["docs"] },
+    { "id": "native-tests", "duration_ms": 7, "requires": ["native"] },
+    { "id": "build-compile", "duration_ms": 11, "group": "build" },
+    { "id": "build-package", "duration_ms": 12, "group": "build" },
+    { "id": "browser-launch", "duration_ms": 10, "requires": ["browser"], "group": "browser" },
+    { "id": "browser-report", "duration_ms": 10, "group": "browser" }
+  ],
+  "budget_ms": 27
+}
