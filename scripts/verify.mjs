@@ -62,5 +62,8 @@ for (const mode of ['debug', 'release']) {
 moonRun(['check', '--target', 'js', '--deny-warn']);
 moonRun(['info', '--target', 'js']);
 moonRun(['package']);
+const matrixDemo = command(process.execPath, ['scripts/ci-matrix.mjs', 'local']);
+assert.equal(matrixDemo.status, 0, matrixDemo.stdout + matrixDemo.stderr);
+console.log(matrixDemo.stdout.trim());
 mkdirSync(path.join(root, '_build'), { recursive: true });
 writeFileSync(path.join(root, '_build', 'verification-summary.json'), JSON.stringify(records, null, 2));

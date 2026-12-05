@@ -1,0 +1,53 @@
+name: Run planned test shards
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.emit.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+      - uses: hustcer/setup-moonbit@v1.22
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: '0.10.18+6c83a7f62'
+          core-version: '0.10.18+6c83a7f62'
+      - id: emit
+        run: node scripts/ci-matrix.mjs plan
+  shard:
+    name: Shard ${{ matrix.worker }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+      - if: runner.os == 'Linux'
+        uses: hustcer/setup-moonbit@v1.22
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: '0.10.18+6c83a7f62'
+          core-version: '0.10.18+6c83a7f62'
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/install-moonbit-ci.ps1
+      - run: node scripts/ci-matrix.mjs run
+        env:
+          MOON_SHARD_WORKER: ${{ matrix.worker }}
+          MOON_SHARD_CHECKS: ${{ toJSON(matrix.checks) }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.worker }}
+          path: _build/shard-receipts/${{ matrix.worker }}.json
+          if-no-files-found: error

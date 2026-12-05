@@ -34,3 +34,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 在使用方项目执行 `moon add JingLan0v0/testshard@0.1.3`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
 
 [Mooncakes 0.1.3](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.3) · [发布与验证记录](docs/acceptance.md)
+
+## GitHub Actions 实例
+
+查看[实际分片、矩阵调度和回执示例](docs/ci-matrix.md)。

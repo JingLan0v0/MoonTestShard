@@ -1,0 +1,51 @@
+{
+  "workers": [
+    {
+      "id": "linux-a",
+      "labels": [
+        "linux"
+      ]
+    },
+    {
+      "id": "linux-b",
+      "labels": [
+        "linux"
+      ]
+    },
+    {
+      "id": "windows-a",
+      "labels": [
+        "windows"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "build-release",
+      "duration_ms": 6000,
+      "requires": [
+        "linux"
+      ],
+      "group": "cli-handoff"
+    },
+    {
+      "id": "run-built-cli",
+      "duration_ms": 3000,
+      "requires": [
+        "linux"
+      ],
+      "group": "cli-handoff"
+    },
+    {
+      "id": "debug-units",
+      "duration_ms": 7000
+    },
+    {
+      "id": "windows-stdin",
+      "duration_ms": 5000,
+      "requires": [
+        "windows"
+      ]
+    }
+  ]
+}
