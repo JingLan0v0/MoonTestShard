@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.11
+
+Published on 2026-12-06. The same fixture produced the same schedule on 0.1.10 and 0.1.11. The capacity lower bound rose from 36 ms to 47 ms, above the 45 ms budget. Enumerating every eligible assignment confirmed that the fastest schedule under the supplied estimates takes 47 ms. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548142340) ran and audited three shards and published a verified timing report for four checks.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.10
 
 Published on 2026-12-06. The same constrained manifest was run on 0.1.9 and 0.1.10. After single-group moves had stalled, the planner exchanged two whole groups. Estimated makespan improved from 30 ms to 27 ms and met the 27 ms budget. Both groups stayed together on eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47547448290) ran and audited three shards and published a verified timing report for four checks.

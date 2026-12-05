@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.11 publication on 2026-12-06
+
+The release source was `0e6ed20bedd3ce2ab5fae0abb0e530ecf91bebde`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548142248)
+passed on Windows and Ubuntu. All 34 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The same fixture produced the same schedule on 0.1.10 and 0.1.11. The capacity lower bound rose from 36 ms to 47 ms, above the 45 ms budget. Enumerating every eligible assignment confirmed that the fastest schedule under the supplied estimates takes 47 ms. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47548142340) ran and audited three shards and published a verified timing report for four checks.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.11) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.11.zip)
+matched the publisher archive and registry SHA-256 `2b7d95f498e6d22bdd2e458927db55566d2c0900993927c9ef5fe17cfcb1a749`.
+Registry publication timestamp: 2026-12-05T17:31:01.716978+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer confirmed the constrained lower bound and existing co-location behavior.
+
 ## Mooncakes 0.1.10 publication on 2026-12-06
 
 The release source was `6f2bc3cf428dfa77997cc2735eec9ea6bcb19281`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47547448334)
