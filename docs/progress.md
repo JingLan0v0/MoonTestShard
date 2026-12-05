@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.7
+
+Published on 2026-12-06. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47543553022) ran three shards, audited four checks and published a verified timing report. Replaying the actual 0.1.6 workflow report from the extracted package used all four measured durations as the next plan's estimates. Local checks preserved estimates for missing rows and rejected 11 invalid history reports and 17 inconsistent receipts.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.6
 
 Published on 2026-12-05. The [actual dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47536891400) ran three shards and published a timing report for all four checks. The downloaded report matched the original assignments and manifest estimates. Measured times cover each check callback, including subprocess startup, and exclude runner setup. The local receipt tests rejected 16 inconsistent cases.
