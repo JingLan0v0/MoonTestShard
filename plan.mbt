@@ -97,25 +97,16 @@ fn eligibility_bound(options : Array[Placement]) -> Int32 {
 }
 
 ///|
-/// Greedy placement by eligibility count, then duration, with stable ID ties.
-pub fn plan(request : Request) -> Plan raise PlanError {
-  validate(request)
-  let jobs = request.jobs.copy()
-  let workers = request.workers.copy()
-  jobs.sort_by_key(job => job.id)
-  workers.sort_by_key(worker => worker.id)
-  let batches = group_jobs(jobs, request.default_duration_ms)
-  let options = placements(batches, workers)
+fn assign(
+  options : Array[Placement],
+  workers : Array[Worker],
+) -> (Array[Shard], Int32) {
   let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
     []
   })
   let loads = Array::make(workers.length(), 0)
-  let mut total = 0
-  let mut largest = 0
   for option in options {
     let estimate = option.batch.estimate
-    total += estimate
-    largest = largest.max(estimate)
     let mut best = option.eligible[0]
     for index in option.eligible {
       if loads[index] < loads[best] {
@@ -132,15 +123,57 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     makespan = makespan.max(loads[i])
     { worker: worker.id, jobs: assignments[i], estimated_ms: loads[i], }
   })
+  (shards, makespan)
+}
+
+///|
+/// Select the better of two deterministic orders when capabilities differ.
+pub fn plan(request : Request) -> Plan raise PlanError {
+  validate(request)
+  let jobs = request.jobs.copy()
+  let workers = request.workers.copy()
+  jobs.sort_by_key(job => job.id)
+  workers.sort_by_key(worker => worker.id)
+  let batches = group_jobs(jobs, request.default_duration_ms)
+  let options = placements(batches, workers)
+  let mut total = 0
+  let mut largest = 0
+  for option in options {
+    total += option.batch.estimate
+    largest = largest.max(option.batch.estimate)
+  }
+  let lower = largest
+    .max((total + workers.length() - 1) / workers.length())
+    .max(eligibility_bound(options))
+  let first = assign(options, workers)
+  let (shards, makespan) = if first.1 > lower &&
+    options.length() > 1 &&
+    options[0].eligible.length() !=
+    options[options.length() - 1].eligible.length() {
+    options.sort_by((a, b) => {
+      let duration = b.batch.estimate.compare(a.batch.estimate)
+      if duration != 0 {
+        duration
+      } else {
+        a.batch.jobs[0].id.compare(b.batch.jobs[0].id)
+      }
+    })
+    let alternative = assign(options, workers)
+    if alternative.1 < first.1 {
+      alternative
+    } else {
+      first
+    }
+  } else {
+    first
+  }
   {
     shards,
     estimated_jobs: jobs
     .filter(job => job.duration_ms is None)
     .map(job => job.id),
     makespan_ms: makespan,
-    lower_bound_ms: largest
-    .max((total + workers.length() - 1) / workers.length())
-    .max(eligibility_bound(options)),
+    lower_bound_ms: lower,
     within_budget: request.budget_ms.map(budget => makespan <= budget),
   }
 }
