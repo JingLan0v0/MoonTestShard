@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.2
+
+Published on 2026-12-05. The 4 CLI fixtures and 40 seeded manifests produced identical results. Local medians for 35 plans with 32 workers, 1024 jobs and 16 labels per job were 746.4 ms before and 223.5 ms after.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.1
 
 Published on 2026-12-05. The constrained fixture improved from 17 ms to 15 ms estimated makespan and met its 16 ms budget. An independent check of 32 generated manifests found no increases in estimated makespan and replayed worker eligibility and group placement.

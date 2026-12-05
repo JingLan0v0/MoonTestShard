@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.2 publication on 2026-12-05
+
+The release source was `ebd9be790db10f053d03c9d7b519aa8a88e7214d`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47507518677)
+passed on Windows and Ubuntu. All 27 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The 4 CLI fixtures and 40 seeded manifests produced identical results. Local medians for 35 plans with 32 workers, 1024 jobs and 16 labels per job were 746.4 ms before and 223.5 ms after.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.2) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.2.zip)
+matched the publisher archive and registry SHA-256 `27d8729fc491fcc2dbea0569872b9b64d9a7d8aaa3aa076f9b77bec78cdb5771`.
+Registry publication timestamp: 2026-12-05T10:06:00.064452+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer assigned a co-located group to the worker at bit 31 with the same availability bounds.
+
 ## Mooncakes 0.1.1 publication on 2026-12-05
 
 The release source was `617869ce64e37fbb61f864bfe3fd484818ee435e`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47506941949)
