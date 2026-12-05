@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.10
+
+Published on 2026-12-06. The same constrained manifest was run on 0.1.9 and 0.1.10. After single-group moves had stalled, the planner exchanged two whole groups. Estimated makespan improved from 30 ms to 27 ms and met the 27 ms budget. Both groups stayed together on eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47547448290) ran and audited three shards and published a verified timing report for four checks.
+See [acceptance evidence](acceptance.md) for the verified source, package and install.
+
 # MoonTestShard 0.1.9
 
 Published on 2026-12-06. The package reproduced the same constrained manifest on both 0.1.8 and 0.1.9. Estimated makespan improved from 24 ms to 18 ms and met the 22 ms budget. The move kept the browser checks together and assigned them to an eligible worker. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47546127261) ran and audited three shards and published a verified timing report for four checks.
