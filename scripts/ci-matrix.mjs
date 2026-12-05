@@ -17,6 +17,7 @@ const runner = new Map([
 ]);
 const suiteOrder = [['build-release', 'run-built-cli']];
 const maxDurationMs = 1000000;
+const maxHistoryReports = 16;
 
 function exec(command, args, input, status = 0) {
   const result = spawnSync(command, args, {
@@ -68,9 +69,7 @@ function estimatesByCheck(input) {
   return new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
 }
 
-function applyHistory(input, report) {
-  const jobs = new Map(input.jobs.map(job => [job.id, job]));
-  const workers = new Map(input.workers.map(worker => [worker.id, worker]));
+function addMeasurements(report, jobs, workers, samples) {
   assert.ok(Array.isArray(report?.checks) && report.checks.length <= jobs.size,
     'timing report must contain a checks array with at most one row per job');
   const seen = new Set();
@@ -86,8 +85,29 @@ function applyHistory(input, report) {
     assert.ok(isEstimate(row.estimated_ms), 'invalid previous estimate for ' + row.check);
     assert.ok(Number.isSafeInteger(row.elapsed_ms) && row.elapsed_ms >= 0 && row.elapsed_ms <= maxDurationMs,
       'invalid measured time for ' + row.check);
-    // A time rounded to zero is a real measurement; the planner's minimum is 1 ms.
-    job.duration_ms = Math.max(1, row.elapsed_ms);
+    samples.get(row.check).push(row.elapsed_ms);
+  }
+}
+
+function applyHistory(input, historyFiles) {
+  const jobs = new Map(input.jobs.map(job => [job.id, job]));
+  const workers = new Map(input.workers.map(worker => [worker.id, worker]));
+  const samples = new Map(input.jobs.map(job => [job.id, []]));
+  for (const file of historyFiles) {
+    try {
+      addMeasurements(JSON.parse(readFileSync(file, 'utf8')), jobs, workers, samples);
+    } catch (error) {
+      throw new Error('Invalid timing report ' + file + '. ' + error.message, { cause: error });
+    }
+  }
+  for (const job of input.jobs) {
+    const values = samples.get(job.id);
+    if (values.length === 0) continue;
+    values.sort((a, b) => a - b);
+    const left = values[Math.floor((values.length - 1) / 2)];
+    const right = values[Math.floor(values.length / 2)];
+    // Keep zero measurements in the sample; only the final estimate has a 1 ms floor.
+    job.duration_ms = Math.max(1, Math.round((left + right) / 2));
   }
 }
 
@@ -114,11 +134,12 @@ function expectedShards(plan) {
   return shards;
 }
 
-function matrix(historyFile) {
+function matrix(historyFiles) {
+  assert.ok(historyFiles.length <= maxHistoryReports, 'at most ' + maxHistoryReports + ' timing reports are allowed');
   const input = JSON.parse(readFileSync(manifest, 'utf8'));
-  if (historyFile !== undefined) applyHistory(input, JSON.parse(readFileSync(historyFile, 'utf8')));
+  if (historyFiles.length > 0) applyHistory(input, historyFiles);
   build();
-  const output = historyFile === undefined
+  const output = historyFiles.length === 0
     ? exec(process.execPath, [cli, manifest])
     : exec(process.execPath, [cli, '-'], JSON.stringify(input));
   const { shards } = JSON.parse(output);
@@ -205,8 +226,7 @@ function saveAudit(plan, report, file) {
 
 switch (process.argv[2]) {
   case 'plan': {
-    assert.ok(process.argv.length <= 4, 'usage: plan [prior-timing-report.json]');
-    const json = JSON.stringify(matrix(process.argv[3]));
+    const json = JSON.stringify(matrix(process.argv.slice(3)));
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + json + '\n');
     console.log(json);
     break;
@@ -226,8 +246,7 @@ switch (process.argv[2]) {
     break;
   }
   case 'local': {
-    assert.ok(process.argv.length <= 4, 'usage: local [prior-timing-report.json]');
-    const plan = matrix(process.argv[3]);
+    const plan = matrix(process.argv.slice(3));
     mkdirSync(receiptsDir, { recursive: true });
     const folder = mkdtempSync(path.join(receiptsDir, 'local-'));
     const artifacts = path.join(folder, 'receipts');

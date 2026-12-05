@@ -13,12 +13,14 @@
 
 本地预览矩阵 `node scripts/ci-matrix.mjs plan`。在锁定工具链下运行 `node scripts/ci-matrix.mjs local` 可以串行复跑实际检查。每次在 `_build/shard-receipts/local-*/` 中生成 `receipts/` 和 `shard-timings.json`。
 
-## 用上一轮耗时重新规划
+## 用历史耗时重新规划
 
-从 GitHub Actions 下载并解压 `timing-report`，在项目根目录运行
-`node scripts/ci-matrix.mjs plan <shard-timings.json 的路径>`。用 `local` 替换 `plan`
-可按重算后的分片在本地串行执行检查并核对回执。
+从 GitHub Actions 下载并解压一至 16 份 `timing-report`，在项目根目录运行
+`node scripts/ci-matrix.mjs plan "run-a/shard-timings.json" "run-b/shard-timings.json"`。
+用 `local` 替换 `plan` 可在本地串行执行重算后的分片并核对回执。
 
-历史报告可只包含部分检查。没有测量的检查沿用清单估算，0 ms 的测量按规划器下限 1 ms 计划。报告必须使用当前示例认识的检查和兼容运行机，重复检查或超出 0–1,000,000 ms 的测量会报错。分片矩阵携带每项实际采用的估算，汇总回执据此对照当前测量。默认 GitHub 工作流继续使用清单估算，历史报告由需要时显式传入。
+每项检查取各报告中已有实测值的中位数。样本数为偶数时取中间两项的平均值，半毫秒向上取整。0 ms 保留在样本中，最终估算至少为 1 ms。没有实测值的检查仍用清单估算。报告顺序不影响结果。
+
+每份报告须使用当前示例认识的检查和兼容运行机。同一报告中的重复检查或超出 0–1,000,000 ms 的测量会报错。矩阵携带每项实际采用的估算，汇总回执据此对照本次测量。默认 GitHub 工作流仍使用清单估算。
 
 本例交付清单、计划与执行适配器、工作流、回执格式和汇总校验。适配器的任务表由接入仓库维护，调度库可以继续用于其他 CI。

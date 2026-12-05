@@ -98,19 +98,24 @@ for (const [receipts, plan, shardResult, expected] of cases) {
 }
 console.log('Receipt audit accepted its complete fixture and rejected', cases.length, 'inconsistent cases.');
 
-function planWith(report) {
+function planWith(...reports) {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-history-'));
   try {
-    const reportFile = path.join(folder, 'shard-timings.json');
-    writeFileSync(reportFile, JSON.stringify(report));
-    const result = spawnSync(process.execPath, [cli, 'plan', reportFile], {
+    const reportFiles = reports.map((report, i) => {
+      const file = path.join(folder, 'shard-timings-' + i + '.json');
+      writeFileSync(file, JSON.stringify(report));
+      return file;
+    });
+    const result = spawnSync(process.execPath, [cli, 'plan', ...reportFiles], {
       encoding: 'utf8',
       timeout: 15000,
       env: { ...process.env, GITHUB_OUTPUT: '' },
     });
     assert.ifError(result.error);
-    assert.equal(readFileSync(reportFile, 'utf8'), JSON.stringify(report));
+    for (const [i, file] of reportFiles.entries()) {
+      assert.equal(readFileSync(file, 'utf8'), JSON.stringify(reports[i]));
+    }
     return result;
   } finally {
     assert.equal(path.dirname(realpathSync(folder)), base);
@@ -152,3 +157,34 @@ for (const [report, error] of historyErrors) {
 }
 console.log('Timing replay retained missing estimates, carried effective estimates into audit and rejected',
   historyErrors.length, 'invalid reports.');
+
+const [build, consume, debug] = historical;
+const reports = [
+  { checks: [{ ...build, elapsed_ms: 118 }, { ...consume, elapsed_ms: 0 }, { ...debug, elapsed_ms: 24 }] },
+  { checks: [{ ...build, elapsed_ms: 200000 }, { ...consume, elapsed_ms: 2 }, { ...debug, elapsed_ms: 25 }] },
+  { checks: [{ ...build, elapsed_ms: 120 }] },
+];
+const multiple = planWith(...reports);
+assert.equal(multiple.status, 0, multiple.stderr);
+const medianPlan = JSON.parse(multiple.stdout);
+assert.deepEqual(medianPlan.include.map(row => row.estimates_ms), [[120, 1], [25], [5000]]);
+const reversed = planWith(...reports.toReversed().map(report => ({ checks: report.checks.toReversed() })));
+assert.equal(reversed.status, 0, reversed.stderr);
+assert.equal(reversed.stdout, multiple.stdout);
+const medianAudit = audit(correct, medianPlan);
+assert.equal(medianAudit.status, 0, medianAudit.stderr);
+assert.deepEqual(medianAudit.report.checks.map(row => row.estimated_ms), [120, 1, 25, 5000]);
+assert.deepEqual(medianAudit.report.checks.map(row => row.elapsed_ms), [120, 121, 120, 120]);
+
+const invalidLater = planWith(reports[0], { checks: [build, build] });
+assert.equal(invalidLater.status, 1, invalidLater.stdout + invalidLater.stderr);
+assert.equal(invalidLater.stdout, '');
+assert.match(invalidLater.stderr, /Invalid timing report .*shard-timings-1\.json.*duplicate check/);
+const max = planWith(...Array.from({ length: 16 }, () => reports[0]));
+assert.equal(max.status, 0, max.stderr);
+assert.deepEqual(JSON.parse(max.stdout).include.map(row => row.estimates_ms), [[118, 1], [24], [5000]]);
+const tooMany = planWith(...Array.from({ length: 17 }, () => reports[0]));
+assert.equal(tooMany.status, 1, tooMany.stdout + tooMany.stderr);
+assert.equal(tooMany.stdout, '');
+assert.match(tooMany.stderr, /at most 16 timing reports are allowed/);
+console.log('Median replay passed 3 partial reports, reversed order and audit round-trip. 16 reports accepted, 17 rejected.');
