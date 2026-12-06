@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.25 publication on 2026-12-06
+
+The release source was `5bfc7bffd8bf218b4ec1a4ba653038d3aa0ffb15`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47611339533)
+passed on Windows and Ubuntu. All 42 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+On the same four-runner fixture, the indivisible batches were restricted to three workers in two overlapping eligibility pools. The lower bound rose from 56 ms to 70 ms and certified that the 69 ms budget was infeasible. The schedule stayed identical, and independent enumeration confirmed 70 ms as the optimum. The default matrix remained byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47611339469) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.25) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.25.zip)
+matched the publisher archive and registry SHA-256 `f09762b175283868ed516d18e5ce5d1b94501fc69a5eee4efd63acf9f3d8f06b`.
+Registry publication timestamp: 2026-12-06T05:06:47.285431+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified indivisible work across overlapping pools.
+
 ## Mooncakes 0.1.24 publication on 2026-12-06
 
 The release source was `1ab6898bf5865db7ec5ac6de93a01ddd1e650ad1`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47610360713)

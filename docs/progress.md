@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.25
+
+Published on 2026-12-06. On the same four-runner fixture, the indivisible batches were restricted to three workers in two overlapping eligibility pools. The lower bound rose from 56 ms to 70 ms and certified that the 69 ms budget was infeasible. The schedule stayed identical, and independent enumeration confirmed 70 ms as the optimum. The default matrix remained byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47611339469) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.24
 
 Published on 2026-12-06. The same constrained three-runner fixture fell from a 28 ms to a 25 ms estimated finish time through a two-step move of whole task groups. It met a 25 ms budget and exhaustive enumeration confirmed that 25 ms was optimal for this fixture. Every job was assigned once with its runner requirements and co-location verified. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47610360745) ran and audited three shards and produced the verified timing report.
