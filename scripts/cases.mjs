@@ -33,7 +33,7 @@ function inspect(plan, request) {
   assert.deepEqual(plan.estimated_jobs, request.jobs.filter(j => j.duration_ms === undefined).map(j => j.id).sort());
 }
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['overlapping-pools', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['overlapping-pools', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -74,6 +74,13 @@ export function verify({ check, file, fixture }) {
   assert.deepEqual(alternate.shards.map(shard => shard.jobs), [
     ['native-test', 'lint-check', 'format-check'], ['browser-test', 'shell-test'], ['integration'],
   ]);
+  const tied = file('tied-workers', 0);
+  assert.equal(tied.makespan_ms, 14);
+  assert.equal(tied.lower_bound_ms, 14);
+  assert.equal(tied.within_budget, true);
+  assert.deepEqual(tied.shards.map(shard => shard.estimated_ms), [12, 14, 13]);
+  const shared = tied.shards.find(shard => shard.worker === 'runner-a');
+  assert.deepEqual(shared.jobs.toSorted(), ['linux-build', 'setup-cache', 'setup-config', 'shell-check']);
   const overlapping = file('overlapping-pools', 1);
   assert.equal(overlapping.lower_bound_ms, 47);
   assert.equal(overlapping.makespan_ms, 47);
@@ -100,5 +107,5 @@ export function verify({ check, file, fixture }) {
   }
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 8, seededPartitionChecks: 12, reversedManifestChecks: 7, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, overlappingLowerBoundMs: 47 };
+  return { fixtureFiles: 9, seededPartitionChecks: 12, reversedManifestChecks: 8, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, overlappingLowerBoundMs: 47 };
 }

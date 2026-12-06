@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "runner-a", "labels": ["linux", "desktop"] },
+    { "id": "runner-b", "labels": ["linux", "native"] },
+    { "id": "runner-c", "labels": ["desktop"] }
+  ],
+  "jobs": [
+    { "id": "desktop-integration", "duration_ms": 13, "requires": ["desktop"] },
+    { "id": "native-tests", "duration_ms": 14, "requires": ["native"] },
+    { "id": "shell-check", "duration_ms": 2, "requires": ["linux"] },
+    { "id": "setup-cache", "duration_ms": 1, "requires": ["desktop"], "group": "desktop-setup" },
+    { "id": "setup-config", "duration_ms": 2, "group": "desktop-setup" },
+    { "id": "linux-build", "duration_ms": 7, "requires": ["linux"] }
+  ],
+  "budget_ms": 14
+}

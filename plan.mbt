@@ -297,6 +297,86 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
 }
 
 ///|
+fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
+  let loads = schedule.loads
+  let options = schedule.options
+  let worker_of = schedule.worker_of
+  let peak = schedule.makespan
+  let mut first = -1
+  let mut second = -1
+  let mut other_max = 0
+  for worker, load in loads {
+    if load < peak {
+      other_max = other_max.max(load)
+    } else if first < 0 {
+      first = worker
+    } else if second < 0 {
+      second = worker
+    } else {
+      // Relocating two batches cannot lower three or more tied peaks.
+      return false
+    }
+  }
+  if second < 0 || loads.length() < 3 {
+    return false
+  }
+  let from_first : Array[Int32] = []
+  let from_second : Array[Int32] = []
+  for i, option in options {
+    if option.eligible.length() <= 1 {
+      continue
+    }
+    if worker_of[i] == first {
+      from_first.push(i)
+    } else if worker_of[i] == second {
+      from_second.push(i)
+    }
+  }
+  let mut remaining_pairs = 2048
+  let mut best = peak
+  let mut relocation : (Int32, Int32, Int32)? = None
+  for i in from_first {
+    if remaining_pairs == 0 || best <= lower_bound {
+      break
+    }
+    let outgoing = options[i]
+    for j in from_second {
+      if remaining_pairs == 0 || best <= lower_bound {
+        break
+      }
+      remaining_pairs -= 1
+      let partner = options[j]
+      let baseline = other_max
+        .max(peak - outgoing.batch.estimate)
+        .max(peak - partner.batch.estimate)
+      let combined = outgoing.batch.estimate + partner.batch.estimate
+      for destination in outgoing.eligible {
+        if destination == first ||
+          destination == second ||
+          (partner.mask & (1U << destination)) == 0U {
+          continue
+        }
+        let candidate = baseline.max(loads[destination] + combined)
+        if candidate < best {
+          best = candidate
+          relocation = Some((i, j, destination))
+        }
+      }
+    }
+  }
+  guard relocation is Some((i, j, destination)) else { return false }
+  let first_estimate = options[i].batch.estimate
+  let second_estimate = options[j].batch.estimate
+  loads[first] -= first_estimate
+  loads[second] -= second_estimate
+  loads[destination] += first_estimate + second_estimate
+  worker_of[i] = destination
+  worker_of[j] = destination
+  schedule.makespan = best
+  true
+}
+
+///|
 fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
   let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
     []
@@ -367,6 +447,9 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     }
   } else {
     preferred
+  }
+  if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
+    improve(schedule, lower)
   }
   let makespan = schedule.makespan
   {
