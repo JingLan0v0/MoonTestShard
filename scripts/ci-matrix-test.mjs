@@ -25,13 +25,15 @@ const correct = receiptsFor(matrix);
 const linux = correct[0];
 const rest = correct.slice(1);
 
-function audit(receipts, plan = matrix, result = 'success') {
+function audit(receipts, plan = matrix, result = 'success', options = {}) {
+  const { previousReport, output = 'shard-timings.json' } = options;
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-audit-'));
   try {
     const artifacts = path.join(folder, 'receipts');
     mkdirSync(artifacts);
-    const reportFile = path.join(folder, 'shard-timings.json');
+    const reportFile = path.join(folder, output);
+    if (previousReport) writeFileSync(reportFile, JSON.stringify(previousReport));
     for (const receipt of receipts) {
       const slot = receipt.slot ?? receipt.worker;
       const artifact = path.join(artifacts, 'shard-' + slot);
@@ -157,6 +159,29 @@ for (const [receipts, plan, shardResult, expected] of cases) {
   assert.equal(rejected.report, undefined);
 }
 console.log('Receipt audit accepted its complete fixture and rejected', cases.length, 'inconsistent cases.');
+
+for (const [receipts, plan, result, diagnostic] of [
+  [correct, matrix, 'failure', /shard jobs failed/],
+  [rest, matrix, 'success', /missing shard receipt: linux-a/],
+  [correct, {}, 'success', /empty matrix/],
+]) {
+  const retry = audit(receipts, plan, result, { previousReport: success.report });
+  assert.equal(retry.status, 1, retry.stdout + retry.stderr);
+  assert.match(retry.stderr, diagnostic);
+  assert.equal(retry.stdout, '');
+  assert.equal(retry.report, undefined);
+}
+console.log('Failed audit retries cleared the previous timing report.');
+
+const nested = audit(correct, matrix, 'success', { output: 'new-dir/shard-timings.json' });
+assert.equal(nested.status, 0, nested.stderr);
+assert.deepEqual(nested.report, success.report);
+
+const overlapping = audit(correct, matrix, 'success', { output: 'receipts/shard-linux-a/linux-a.json' });
+assert.equal(overlapping.status, 1, overlapping.stdout + overlapping.stderr);
+assert.match(overlapping.stderr, /timing output overlaps receipt inputs/);
+assert.deepEqual(overlapping.report, linux);
+console.log('Audit created missing output parents and refused to overwrite a receipt.');
 
 function planWith(...reports) {
   const base = realpathSync(tmpdir());

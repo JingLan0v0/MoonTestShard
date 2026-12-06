@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -252,6 +252,19 @@ function audit(plan, folder) {
   };
 }
 
+function auditOutput(file, receipts) {
+  const location = name => existsSync(name) ? realpathSync(name) : path.resolve(name);
+  const output = location(file);
+  assert.notEqual(path.relative(location(manifest), output), '', 'timing output overlaps the manifest');
+  if (receipts) {
+    for (const [from, to] of [[path.resolve(receipts), path.resolve(file)], [location(receipts), output]]) {
+      const relative = path.relative(from, to);
+      assert.ok(relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative),
+        'timing output overlaps receipt inputs');
+    }
+  }
+}
+
 function saveAudit(plan, report, file) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(report, null, 2) + '\n');
@@ -273,13 +286,17 @@ switch (process.argv[2]) {
     break;
   }
   case 'audit': {
-    assert.ok(process.env.MOON_SHARD_RECEIPT_DIR, 'receipt directory required');
+    const file = process.env.MOON_SHARD_TIMING_REPORT || path.join(root, '_build', 'shard-timings.json');
+    const receipts = process.env.MOON_SHARD_RECEIPT_DIR;
+    auditOutput(file, receipts);
+    // Clear the generated output slot before validating a new attempt.
+    rmSync(file, { force: true });
+    assert.ok(receipts, 'receipt directory required');
     const plan = JSON.parse(process.env.MOON_SHARD_MATRIX || 'null');
-    const report = audit(plan, process.env.MOON_SHARD_RECEIPT_DIR);
+    const report = audit(plan, receipts);
     if (process.env.MOON_SHARD_RESULT !== undefined) {
       assert.equal(process.env.MOON_SHARD_RESULT, 'success', 'shard jobs failed');
     }
-    const file = process.env.MOON_SHARD_TIMING_REPORT || path.join(root, '_build', 'shard-timings.json');
     saveAudit(plan, report, file);
     break;
   }
