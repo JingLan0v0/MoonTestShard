@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "runner-a", "labels": ["desktop", "native"] },
+    { "id": "runner-b", "labels": ["linux"] },
+    { "id": "runner-c", "labels": ["desktop", "linux"] }
+  ],
+  "jobs": [
+    { "id": "desk-a", "duration_ms": 5, "requires": ["desktop"], "group": "desktop-startup" },
+    { "id": "desk-b", "duration_ms": 5, "group": "desktop-startup" },
+    { "id": "desktop-solo", "duration_ms": 10, "requires": ["desktop"] },
+    { "id": "linux-light", "duration_ms": 9, "requires": ["linux"] },
+    { "id": "linux-suite", "duration_ms": 19, "requires": ["linux"] },
+    { "id": "native-only", "duration_ms": 15, "requires": ["native"] }
+  ],
+  "budget_ms": 25
+}

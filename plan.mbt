@@ -503,6 +503,95 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
 }
 
 ///|
+fn relocate_chain(schedule : Schedule, lower_bound : Int32) -> Bool {
+  let loads = schedule.loads
+  if loads.length() < 3 {
+    return false
+  }
+  let mut busiest = -1
+  for worker, load in loads {
+    if load == schedule.makespan {
+      if busiest >= 0 {
+        return false
+      }
+      busiest = worker
+    }
+  }
+  let busiest_bit = 1U << busiest
+  let departures : Array[Int32] = []
+  let releases : Array[(Int32, Int32)] = []
+  for i, option in schedule.options {
+    let worker = schedule.worker_of[i]
+    if option.eligible.length() <= 1 {
+      continue
+    }
+    if worker == busiest {
+      departures.push(i)
+    } else {
+      let excluded = busiest_bit | (1U << worker)
+      let receivers = lightest_receivers(option, loads, excluded)
+      if !receivers.is_empty() {
+        releases.push((i, receivers[0]))
+      }
+    }
+  }
+  if departures.is_empty() || releases.is_empty() {
+    return false
+  }
+  // The intermediate runner can become lighter. Exclude its old load.
+  let unaffected = Array::makei(loads.length(), middle => {
+    let mut maximum = 0
+    for worker, load in loads {
+      if worker != busiest && worker != middle {
+        maximum = maximum.max(load)
+      }
+    }
+    maximum
+  })
+  let mut best = schedule.makespan
+  let mut remaining_pairs = 2048
+  let mut relocation : (Int32, Int32, Int32)? = None
+  for i in departures {
+    if remaining_pairs == 0 || best <= lower_bound {
+      break
+    }
+    let outgoing = schedule.options[i]
+    for entry in releases {
+      if remaining_pairs == 0 || best <= lower_bound {
+        break
+      }
+      remaining_pairs -= 1
+      let (j, destination) = entry
+      let middle = schedule.worker_of[j]
+      if (outgoing.mask & (1U << middle)) == 0U {
+        continue
+      }
+      let incoming = outgoing.batch.estimate
+      let released = schedule.options[j].batch.estimate
+      let candidate = unaffected[middle]
+        .max(loads[busiest] - incoming)
+        .max(loads[middle] + incoming - released)
+        .max(loads[destination] + released)
+      if candidate < best {
+        best = candidate
+        relocation = Some((i, j, destination))
+      }
+    }
+  }
+  guard relocation is Some((i, j, destination)) else { return false }
+  let middle = schedule.worker_of[j]
+  let incoming = schedule.options[i].batch.estimate
+  let released = schedule.options[j].batch.estimate
+  loads[busiest] -= incoming
+  loads[middle] += incoming - released
+  loads[destination] += released
+  schedule.worker_of[i] = middle
+  schedule.worker_of[j] = destination
+  schedule.makespan = best
+  true
+}
+
+///|
 fn choose_budget_subset(
   options : Array[Placement],
   flexible : Array[Int32],
@@ -686,6 +775,9 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     preferred
   }
   if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
+    improve(schedule, lower)
+  }
+  if schedule.makespan > lower && relocate_chain(schedule, lower) {
     improve(schedule, lower)
   }
   if workers.length() == 2 &&

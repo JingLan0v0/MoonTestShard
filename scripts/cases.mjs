@@ -74,7 +74,7 @@ export function wideEligibilityRequest() {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -131,6 +131,15 @@ export function verify({ check, file, fixture }) {
     ['native-check', 'release-check']);
   assert.deepEqual(splitReceivers.shards.find(shard => shard.worker === 'runner-c').jobs.toSorted(),
     ['browser-setup', 'browser-tests', 'gpu-check']);
+  const chained = file('relocation-chain', 0);
+  assert.equal(chained.lower_bound_ms, 21);
+  assert.equal(chained.makespan_ms, 25);
+  assert.equal(chained.within_budget, true);
+  assert.deepEqual(chained.shards.map(shard => shard.estimated_ms), [25, 19, 19]);
+  assert.deepEqual(chained.shards.find(shard => shard.worker === 'runner-a').jobs.toSorted(),
+    ['desk-a', 'desk-b', 'native-only']);
+  assert.deepEqual(chained.shards.find(shard => shard.worker === 'runner-c').jobs.toSorted(),
+    ['desktop-solo', 'linux-light']);
   const exactRequest = fixture('two-runner-budget');
   const exact = file('two-runner-budget', 0);
   assert.equal(exact.makespan_ms, 29);
@@ -213,5 +222,5 @@ export function verify({ check, file, fixture }) {
   assert.equal(widePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 13, seededPartitionChecks: 12, reversedManifestChecks: 12, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
+  return { fixtureFiles: 14, seededPartitionChecks: 12, reversedManifestChecks: 13, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
 }
