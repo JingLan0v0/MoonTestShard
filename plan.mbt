@@ -618,26 +618,38 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
         break
       }
       remaining_pairs -= 1
+      if first_receivers.is_empty() || second_receivers.is_empty() {
+        continue
+      }
       let partner = options[j]
+      let first_load = loads[first_receivers[0]]
+      let second_load = loads[second_receivers[0]]
       let baseline = other_max
         .max(peak - outgoing.batch.estimate)
         .max(peak - partner.batch.estimate)
       let combined = outgoing.batch.estimate + partner.batch.estimate
-      for destination in outgoing.eligible {
-        if destination == first ||
-          destination == second ||
-          (partner.mask & (1U << destination)) == 0U {
-          continue
-        }
-        let candidate = baseline.max(loads[destination] + combined)
-        if candidate < best {
-          best = candidate
-          relocation = Some((i, j, destination))
+      // A shared receiver cannot be lighter than either batch's own
+      // lightest eligible receiver. Keep counting all considered pairs.
+      if baseline.max(first_load.max(second_load) + combined) < best {
+        let mut shared = outgoing.mask & partner.mask & excluded.lnot()
+        while shared != 0U {
+          let destination = shared.ctz()
+          shared = shared & (shared - 1U)
+          let candidate = baseline.max(loads[destination] + combined)
+          if candidate < best {
+            best = candidate
+            relocation = Some((i, j, destination))
+          }
         }
       }
       // Prefer the existing shared-receiver move. For distinct receivers,
       // at most one batch needs its second choice to avoid a conflict.
-      if relocation is None && split_best > lower_bound {
+      if relocation is None &&
+        split_best > lower_bound &&
+        baseline
+        .max(first_load + outgoing.batch.estimate)
+        .max(second_load + partner.batch.estimate) <
+        split_best {
         for left in first_receivers {
           for right in second_receivers {
             if left == right {

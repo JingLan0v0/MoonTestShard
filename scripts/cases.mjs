@@ -172,6 +172,22 @@ export function granularIndexedBudgetRequest(indexed) {
   };
 }
 
+export function tiedReceiverCapacityRequest() {
+  const workers = Array.from({ length: 32 }, (_, i) => ({
+    id: 'worker-' + String(i).padStart(2, '0'),
+    labels: ['pin-' + i],
+  }));
+  const jobs = workers.slice(2).map((worker, i) => ({
+    id: 'preload-' + i, duration_ms: 4957, requires: worker.labels,
+  }));
+  // The last two flexible tasks create exactly two peaks. Moving one
+  // ten-millisecond task would overfill every other worker.
+  for (let i = 0; i < 992; i++) {
+    jobs.push({ id: 'check-' + String(i).padStart(3, '0'), duration_ms: 10 });
+  }
+  return { workers, jobs };
+}
+
 export function verify({ check, file, fixture }) {
   for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1], ['cross-pool-duration-granularity', 1]]) {
     const request = fixture(name);
@@ -432,6 +448,12 @@ export function verify({ check, file, fixture }) {
   assert.equal(disjointPlan.lower_bound_ms, 320);
   assert.equal(disjointPlan.makespan_ms, 320);
   for (const shard of disjointPlan.shards) assert.equal(shard.jobs.length, 32);
+  const tiedCapacity = tiedReceiverCapacityRequest();
+  const tiedCapacityPlan = check(tiedCapacity);
+  inspect(tiedCapacityPlan, tiedCapacity);
+  assert.equal(tiedCapacityPlan.lower_bound_ms, 4958);
+  assert.equal(tiedCapacityPlan.makespan_ms, 4960);
+  assert.deepEqual(tiedCapacityPlan.shards.map(shard => shard.estimated_ms), [4960, 4960, ...Array(30).fill(4957)]);
   const sparseRequest = sparseSmallMasksRequest();
   const sparsePlan = check(sparseRequest);
   inspect(sparsePlan, sparseRequest);
@@ -441,5 +463,5 @@ export function verify({ check, file, fixture }) {
   assert.ok(sparsePlan.shards[31].jobs.includes('pool-1-task-32768'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 20, seededPartitionChecks: 12, reversedManifestChecks: 19, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length };
+  return { fixtureFiles: 20, seededPartitionChecks: 12, reversedManifestChecks: 19, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length, tiedReceiverCapacityChecks: tiedCapacity.jobs.length };
 }
