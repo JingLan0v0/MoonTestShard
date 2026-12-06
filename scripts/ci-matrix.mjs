@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -184,8 +184,13 @@ function matrix(historyFiles) {
   return plan;
 }
 
-function execute(worker, jobs, output = receiptsDir) {
+function shardReceipt(worker, output = receiptsDir) {
   assert.ok(runner.has(worker));
+  return path.join(output, worker + '.json');
+}
+
+function execute(worker, jobs, output = receiptsDir) {
+  const receipt = shardReceipt(worker, output);
   assert.ok(Array.isArray(jobs) && jobs.length > 0 && new Set(jobs).size === jobs.length);
   const input = JSON.parse(readFileSync(manifest, 'utf8'));
   const workerSpec = input.workers.find(spec => spec.id === worker);
@@ -204,7 +209,7 @@ function execute(worker, jobs, output = receiptsDir) {
     console.log(worker, job, 'PASS');
   }
   mkdirSync(output, { recursive: true });
-  writeFileSync(path.join(output, worker + '.json'), JSON.stringify({ worker, completed, timings }) + '\n');
+  writeFileSync(receipt, JSON.stringify({ worker, completed, timings }) + '\n');
 }
 
 function audit(plan, folder) {
@@ -260,9 +265,13 @@ switch (process.argv[2]) {
     console.log(json);
     break;
   }
-  case 'run':
-    execute(process.env.MOON_SHARD_WORKER, JSON.parse(process.env.MOON_SHARD_CHECKS || 'null'));
+  case 'run': {
+    const worker = process.env.MOON_SHARD_WORKER;
+    // A failed retry must not leave the previous success in this output slot.
+    rmSync(shardReceipt(worker), { force: true });
+    execute(worker, JSON.parse(process.env.MOON_SHARD_CHECKS || 'null'));
     break;
+  }
   case 'audit': {
     assert.ok(process.env.MOON_SHARD_RECEIPT_DIR, 'receipt directory required');
     const plan = JSON.parse(process.env.MOON_SHARD_MATRIX || 'null');

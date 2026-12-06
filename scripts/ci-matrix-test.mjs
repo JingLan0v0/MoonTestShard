@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -58,20 +58,54 @@ function audit(receipts, plan = matrix, result = 'success') {
   }
 }
 
-const wrongShard = spawnSync(process.execPath, [cli, 'run'], {
-  encoding: 'utf8',
-  timeout: 10000,
-  env: {
-    ...process.env,
-    MOON_SHARD_WORKER: 'linux-b',
-    MOON_SHARD_CHECKS: JSON.stringify(['debug-units', 'windows-stdin']),
-  },
-});
-assert.ifError(wrongShard.error);
-assert.equal(wrongShard.status, 1, wrongShard.stdout + wrongShard.stderr);
-assert.match(wrongShard.stderr, /inconsistent worker for windows-stdin/);
-assert.equal(wrongShard.stdout, '');
-console.log('Shard run rejected a mismatched worker before either check ran.');
+function verifyFailedShardRetries() {
+  const base = realpathSync(tmpdir());
+  const folder = mkdtempSync(path.join(base, 'moonbit-shard-retry-'));
+  try {
+    const adapter = path.join(folder, 'scripts', 'ci-matrix.mjs');
+    const manifest = path.join(folder, 'examples', 'ci-matrix', 'manifest.json');
+    const receipts = path.join(folder, '_build', 'shard-receipts');
+    mkdirSync(path.dirname(adapter), { recursive: true });
+    mkdirSync(path.dirname(manifest), { recursive: true });
+    mkdirSync(receipts, { recursive: true });
+    copyFileSync(cli, adapter);
+    copyFileSync(fileURLToPath(new URL('../examples/ci-matrix/manifest.json', import.meta.url)), manifest);
+    const receipt = path.join(receipts, 'linux-b.json');
+    const neighbor = path.join(receipts, 'windows-a.json');
+    const neighborContent = JSON.stringify(correct[2]);
+    writeFileSync(neighbor, neighborContent);
+    const failures = [
+      [JSON.stringify(['debug-units', 'windows-stdin']), /inconsistent worker for windows-stdin/],
+      ['{', /SyntaxError/],
+      [JSON.stringify(['debug-units']), /ENOENT/, path.join(folder, 'missing-moon')],
+    ];
+    for (const [checks, diagnostic, moon] of failures) {
+      writeFileSync(receipt, JSON.stringify(correct[1]));
+      const retry = spawnSync(process.execPath, [adapter, 'run'], {
+        encoding: 'utf8',
+        timeout: 10000,
+        env: {
+          ...process.env,
+          MOON_SHARD_WORKER: 'linux-b',
+          MOON_SHARD_CHECKS: checks,
+          MOON_BIN: moon ?? process.env.MOON_BIN ?? '',
+        },
+      });
+      assert.ifError(retry.error);
+      assert.equal(retry.status, 1, retry.stdout + retry.stderr);
+      assert.match(retry.stderr, diagnostic);
+      assert.equal(retry.stdout, '');
+      assert.ok(!existsSync(receipt));
+      assert.equal(readFileSync(neighbor, 'utf8'), neighborContent);
+    }
+  } finally {
+    assert.equal(path.dirname(realpathSync(folder)), base);
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+verifyFailedShardRetries();
+console.log('Failed shard retries cleared only their own previous receipt.');
 
 const success = audit(correct);
 assert.equal(success.status, 0, success.stderr);
