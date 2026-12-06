@@ -73,9 +73,13 @@ function estimatesByCheck(input) {
   return new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
 }
 
-function checkAssignment(job, worker, groups) {
+function checkWorkerEligibility(job, worker) {
   assert.ok(worker && (job.requires ?? []).every(label => (worker.labels ?? []).includes(label)),
     'inconsistent worker for ' + job.id);
+}
+
+function checkAssignment(job, worker, groups) {
+  checkWorkerEligibility(job, worker);
   if (job.group === undefined) return;
   const assigned = groups.get(job.group);
   assert.ok(assigned === undefined || assigned === worker.id, 'co-located checks split for group ' + job.group);
@@ -183,7 +187,13 @@ function matrix(historyFiles) {
 function execute(worker, jobs, output = receiptsDir) {
   assert.ok(runner.has(worker));
   assert.ok(Array.isArray(jobs) && jobs.length > 0 && new Set(jobs).size === jobs.length);
-  assert.ok(jobs.every(job => checks.has(job)));
+  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const workerSpec = input.workers.find(spec => spec.id === worker);
+  for (const check of jobs) {
+    const job = input.jobs.find(spec => spec.id === check);
+    assert.ok(job && checks.has(check), 'unknown check: ' + check);
+    checkWorkerEligibility(job, workerSpec);
+  }
   const completed = [];
   const timings = [];
   for (const job of orderedJobs(jobs)) {

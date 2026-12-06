@@ -58,6 +58,21 @@ function audit(receipts, plan = matrix, result = 'success') {
   }
 }
 
+const wrongShard = spawnSync(process.execPath, [cli, 'run'], {
+  encoding: 'utf8',
+  timeout: 10000,
+  env: {
+    ...process.env,
+    MOON_SHARD_WORKER: 'linux-b',
+    MOON_SHARD_CHECKS: JSON.stringify(['debug-units', 'windows-stdin']),
+  },
+});
+assert.ifError(wrongShard.error);
+assert.equal(wrongShard.status, 1, wrongShard.stdout + wrongShard.stderr);
+assert.match(wrongShard.stderr, /inconsistent worker for windows-stdin/);
+assert.equal(wrongShard.stdout, '');
+console.log('Shard run rejected a mismatched worker before either check ran.');
+
 const success = audit(correct);
 assert.equal(success.status, 0, success.stderr);
 assert.match(success.stdout, /AUDIT PASS 3 shards, 4 checks/);
