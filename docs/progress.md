@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.19
+
+Published on 2026-12-06. After a successful shard, 0.1.18 left its old receipt in the shared output directory when a sequential retry failed. Reproductions covered incorrect runner labels, malformed JSON, and a failed tool subprocess. Version 0.1.19 invalidated the targeted receipt in all three cases, left the other runner's receipt intact, and published a fresh receipt after a successful retry. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605810329) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.18
 
 Published on 2026-12-06. A mixed shard assigned to a runner missing a required label previously ran two checks and wrote a success receipt. Version 0.1.18 validated all assignments before executing the first check. The same invalid shard ran zero checks and wrote no receipt. Both checks passed on an eligible runner, and the default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605072035) ran and audited three shards and produced the verified timing report.

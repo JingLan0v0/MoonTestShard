@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.19 publication on 2026-12-06
+
+The release source was `6d477f2119250c4923e4a76f716efe6d434e843c`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605810295)
+passed on Windows and Ubuntu. All 37 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+After a successful shard, 0.1.18 left its old receipt in the shared output directory when a sequential retry failed. Reproductions covered incorrect runner labels, malformed JSON, and a failed tool subprocess. Version 0.1.19 invalidated the targeted receipt in all three cases, left the other runner's receipt intact, and published a fresh receipt after a successful retry. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605810329) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.19) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.19.zip)
+matched the publisher archive and registry SHA-256 `43f454aabff5202427814d92ec72585b4425e8facc3c319e55e7cb62b6d76f95`.
+Registry publication timestamp: 2026-12-06T03:58:47.780089+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed library consumer verified the constrained two-runner scheduling case.
+
 ## Mooncakes 0.1.18 publication on 2026-12-06
 
 The release source was `ba2d08a9f3d4304a53f3519b9d8920b72dc1237f`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605072043)
