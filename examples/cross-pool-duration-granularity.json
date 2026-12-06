@@ -1,0 +1,15 @@
+{
+  "workers": [
+    { "id": "gpu-a", "labels": ["gpu", "gpu-a-only"] },
+    { "id": "gpu-b", "labels": ["gpu", "smoke"] },
+    { "id": "cpu-spare", "labels": ["smoke"] }
+  ],
+  "jobs": [
+    { "id": "compile", "duration_ms": 45000, "requires": ["gpu"], "group": "integration" },
+    { "id": "integrate", "duration_ms": 75000, "requires": ["gpu"], "group": "integration" },
+    { "id": "unit-tests", "duration_ms": 120000, "requires": ["gpu"] },
+    { "id": "lint", "duration_ms": 60000, "requires": ["gpu"] },
+    { "id": "smoke", "duration_ms": 1, "requires": ["smoke"] }
+  ],
+  "budget_ms": 150000
+}

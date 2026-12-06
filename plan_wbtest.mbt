@@ -17,7 +17,11 @@ test "dense workload tables match direct submask sums for odd and even widths" {
     let workloads : Map[UInt32, PoolWork] = Map([])
     for i in 1..<=count {
       let mask = ((i * 2017) & (size - 1)).reinterpret_as_uint()
-      workloads[mask] = { duration: 17 * i + 3, batches: 1, }
+      workloads[mask] = {
+        duration: 17 * i + 3,
+        batches: 1,
+        granularity: 17 * i + 3,
+      }
     }
     let totals = dense_workloads(workloads, worker_count).unwrap()
     for i in 0..<size {

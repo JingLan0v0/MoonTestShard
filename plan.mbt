@@ -98,6 +98,7 @@ fn placements(
 priv struct PoolWork {
   mut duration : Int32
   mut batches : Int32
+  mut granularity : Int32
 }
 
 ///|
@@ -297,20 +298,28 @@ fn eligibility_bound(
   let mut lower = 0
   for option in options {
     let mask = option.mask
+    let duration = option.batch.estimate
     let workload = match workloads.get(mask) {
       Some(entry) => entry
       None => {
-        let entry : PoolWork = { duration: 0, batches: 0, }
+        let entry : PoolWork = {
+          duration: 0,
+          batches: 0,
+          granularity: duration,
+        }
         workloads[mask] = entry
         entry
       }
     }
+    if workload.granularity != 1 && workload.granularity != duration {
+      workload.granularity = duration_gcd(workload.granularity, duration)
+    }
     // Within one mask, options are sorted from longest to shortest. If k
     // batches share m runners, some runner must execute at least ceil(k/m).
-    workload.duration += option.batch.estimate
+    workload.duration += duration
     let per_runner = workload.batches / option.eligible.length() + 1
     workload.batches += 1
-    lower = lower.max(per_runner * option.batch.estimate)
+    lower = lower.max(per_runner * duration)
   }
   let totals = dense_workloads(workloads, worker_count)
   let sparse = if totals is None {
@@ -320,14 +329,24 @@ fn eligibility_bound(
   }
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []
-  for mask in workloads.keys() {
+  let mut rounded_pools = 0
+  for mask, workload in workloads {
+    let count = mask.popcnt()
     lower = lower.max(work_bound(mask, sparse, totals, workloads))
+    if count > 1 && workload.batches > count && workload.granularity > 1 {
+      // Round only the work with this exact mask. A different mask's
+      // batches might have durations outside this cohort's granularity.
+      let average = (workload.duration + count - 1) / count
+      rounded_pools = rounded_pools.max(
+        round_bound(average, workload.granularity),
+      )
+    }
     // Fully flexible work can run outside any constrained pool.
-    if mask.popcnt() == worker_count {
+    if count == worker_count {
       continue
     }
     // A singleton cannot overlap another mask without being a subset.
-    if mask.popcnt() > 1 {
+    if count > 1 {
       constrained.push(mask)
     }
     let mut merged = mask
@@ -342,7 +361,6 @@ fn eligibility_bound(
     pools.push(merged)
   }
   let durations = pool_durations(pools, options, worker_count)
-  let mut rounded_pools = 0
   for i, mask in pools {
     let (pool_lower, rounded) = pool_bounds(
       mask.popcnt(),
