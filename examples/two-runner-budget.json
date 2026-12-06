@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "runner-a", "labels": ["linux"] },
+    { "id": "runner-b", "labels": ["windows"] }
+  ],
+  "jobs": [
+    { "id": "compile-a", "duration_ms": 7, "group": "compile-handoff" },
+    { "id": "compile-b", "duration_ms": 8, "group": "compile-handoff" },
+    { "id": "cli-tests", "duration_ms": 8 },
+    { "id": "unit-tests", "duration_ms": 12 },
+    { "id": "lint", "duration_ms": 3 },
+    { "id": "linux-smoke", "duration_ms": 9, "requires": ["linux"] },
+    { "id": "windows-smoke", "duration_ms": 11, "requires": ["windows"] }
+  ],
+  "budget_ms": 29
+}

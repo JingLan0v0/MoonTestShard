@@ -12,6 +12,7 @@ node _build/js/release/build/cmd/main/main.js examples/rebalance.json
 node _build/js/release/build/cmd/main/main.js examples/exchange.json
 node _build/js/release/build/cmd/main/main.js examples/alternate-seed.json
 node _build/js/release/build/cmd/main/main.js examples/tied-workers.json
+node _build/js/release/build/cmd/main/main.js examples/two-runner-budget.json
 node _build/js/release/build/cmd/main/main.js examples/over-budget.json
 node _build/js/release/build/cmd/main/main.js examples/overlapping-pools.json
 node _build/js/release/build/cmd/main/main.js examples/infeasible.json
@@ -25,6 +26,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 | `exchange.json` | 单向整组移动无法缩短耗时。互换构建组和浏览器组后，预计完工时间从 30 ms 降至 27 ms，退出 0 |
 | `alternate-seed.json` | 两种初始分配分别尝试调整，选出的方案预计用时 28 ms，满足预算。旧版只调整其中一个方案，需要 33 ms |
 | `tied-workers.json` | 两台运行机预计同时在 16 ms 完成。各移出一组到同一台符合条件的运行机后，预计完工时间降至 14 ms 并满足预算，退出 0 |
+| `two-runner-budget.json` | 两台运行机的初始调度预计需要 31 ms。搜索可行分配后，两台运行机各预计用时 29 ms，达到预算并退出 0 |
 | `over-budget.json` | 预算 74 ms，受限运行机下界 75 ms，退出 1 |
 | `overlapping-pools.json` | 3 台有资格的机器必须承担 140 ms，完工下界从 36 ms 提高到 47 ms，证明 45 ms 预算无法达到，退出 1 |
 | `infeasible.json` | 同一组的标签要求无法同时满足，退出 2 |
@@ -36,6 +38,8 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 每个请求最多 1024 个任务和 32 台运行机。每台机器内的任务按顺序运行，各台机器可并行。计划先尝试优先分配可用运行机较少的组。各组可用运行机数量不同时，也会在首个方案高于下界的情况下尝试按耗时从长到短分配。先调整初始完工时间更短的方案，初始时间相同则优先调整按可用运行机数量分配的方案。若仍高于下界，再调整另一个方案，且只有预计完工时间确实缩短时才更换。每个方案最多调整 16 轮。每轮先尝试把唯一最忙运行机上的任务组整体转移到有资格的运行机。若单向移动无法缩短预计完工时间，则按固定顺序检查最多 2048 对任务组，寻找双向符合标签要求且能缩短预计完工时间的互换。选定方案后，如果恰有两台运行机并列最忙且预计完工时间高于下界，则另外检查最多 2048 对任务组。只有两组能一并移到同一台符合要求的运行机并缩短预计完工时间时才接受。下界包含总工时、最大同机组和受限运行机的吞吐量约束，也会合并相互重叠的受限运行机集合来核算它们必须共同承担的工时。除了检查完整的连通集合，还按固定顺序检查最多 512 对受限集合，计算相交集合的并集下界，避免附带少量任务的运行机掩盖局部积压。计划耗时来自输入估计。算法是确定性启发式，下界只有在超过预算时才能证明在给定估计与约束下无法达标。
 
 当运行机数量至多为 12 且不同的可用运行机组合足够多时，调度器预先汇总各子集需承担的工时，以减少下界计算中的重复扫描。较小或较宽的清单按已有的运行机组合计算同一个下界。
+
+两台运行机的方案超过明确给定的预算时，若预算达到下界且最多有 16 个任务组可在两台运行机之间分配，调度器会搜索预算内的可行分配。搜索找到可行方案即停止，找不到则保留先前的方案。
 
 ## 本地验证
 

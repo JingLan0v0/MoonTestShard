@@ -418,6 +418,53 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
 }
 
 ///|
+fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
+  let loads = [0, 0]
+  let flexible : Array[Int32] = []
+  for i, option in schedule.options {
+    if option.eligible.length() == 1 {
+      loads[schedule.worker_of[i]] += option.batch.estimate
+    } else {
+      flexible.push(i)
+    }
+  }
+  // At most 2^16 complete assignments, with early pruning on each load.
+  if flexible.length() > 16 {
+    return
+  }
+  let chosen = Array::make(flexible.length(), 0)
+  fn visit(i : Int32, left : Int32, right : Int32) -> Bool {
+    if left > budget || right > budget {
+      return false
+    }
+    if i == flexible.length() {
+      return true
+    }
+    let duration = schedule.options[flexible[i]].batch.estimate
+    if visit(i + 1, left + duration, right) {
+      chosen[i] = 0
+      true
+    } else if visit(i + 1, left, right + duration) {
+      chosen[i] = 1
+      true
+    } else {
+      false
+    }
+  }
+  if !visit(0, loads[0], loads[1]) {
+    return
+  }
+  for i, index in flexible {
+    let worker = chosen[i]
+    schedule.worker_of[index] = worker
+    loads[worker] += schedule.options[index].batch.estimate
+  }
+  schedule.loads[0] = loads[0]
+  schedule.loads[1] = loads[1]
+  schedule.makespan = loads[0].max(loads[1])
+}
+
+///|
 fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
   let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
     []
@@ -491,6 +538,12 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   }
   if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
     improve(schedule, lower)
+  }
+  if workers.length() == 2 &&
+    request.budget_ms is Some(budget) &&
+    budget >= lower &&
+    schedule.makespan > budget {
+    fit_two_worker_budget(schedule, budget)
   }
   let makespan = schedule.makespan
   {
