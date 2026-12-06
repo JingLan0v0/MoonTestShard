@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.22
+
+Published on 2026-12-06. The same four-runner fixture had three indivisible 40 ms batches eligible for two GPU runners. The reported lower bound strengthened from 60 ms to 80 ms and certified the 70 ms budget was infeasible. The plan was otherwise identical to 0.1.21. Independent enumeration of all eligible assignments confirmed an optimum of 80 ms. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47608725852) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.21
 
 Published on 2026-12-06. The exact same 16-runner, 1,024-task request produced byte-identical CLI output on 0.1.20 and 0.1.21, including a 934 ms bound and a 1,200 ms estimated makespan. Local Release planner medians were 8.52 ms and 5.03 ms across 15 interleaved batches of ten plans, excluding JSON parsing and Node startup. Input reversal and the default matrix were also verified. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47607304422) ran and audited three shards and produced the verified timing report.

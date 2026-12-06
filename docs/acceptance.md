@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.22 publication on 2026-12-06
+
+The release source was `70bb202603052a943e3110ba7ec1823b32184b61`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47608725848)
+passed on Windows and Ubuntu. All 39 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The same four-runner fixture had three indivisible 40 ms batches eligible for two GPU runners. The reported lower bound strengthened from 60 ms to 80 ms and certified the 70 ms budget was infeasible. The plan was otherwise identical to 0.1.21. Independent enumeration of all eligible assignments confirmed an optimum of 80 ms. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47608725852) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.22) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.22.zip)
+matched the publisher archive and registry SHA-256 `105d5bca378113fa7010bd90717b5655efe774043d29182e929676e5cc99fc8b`.
+Registry publication timestamp: 2026-12-06T04:33:53.084775+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified the indivisible-batch lower bound and budget result.
+
 ## Mooncakes 0.1.21 publication on 2026-12-06
 
 The release source was `7e3e8335bd6da54ca25233938dab39bd24a9378d`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47607304479)
