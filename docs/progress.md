@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.18
+
+Published on 2026-12-06. A mixed shard assigned to a runner missing a required label previously ran two checks and wrote a success receipt. Version 0.1.18 validated all assignments before executing the first check. The same invalid shard ran zero checks and wrote no receipt. Both checks passed on an eligible runner, and the default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605072035) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.17
 
 Published on 2026-12-06. For the same two-runner request, 0.1.16 exceeded the 29 ms budget with an estimated makespan of 31 ms. Version 0.1.17 found a feasible 29 ms assignment and exited successfully. The report met the lower bound and retained worker eligibility and co-location. Comparison also confirmed the prior results for a request without a budget, a request below the bound, and the default matrix. The fallback is limited to two runners and at most 16 flexible batches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47604500354) ran and audited three shards and produced the verified timing report.
