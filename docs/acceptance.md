@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.44 publication on 2026-12-06
+
+The release source was `35da3ab27f0cecb138987b92885e07807b4f30a4`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47632790614)
+passed on Windows and Ubuntu. All 50 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The budget planner can reuse the bounded two-runner solver for disconnected two-runner components. One Linux and Windows fixture now meets its 29,000 ms budget after previously reporting a 31,000 ms plan. Enumeration confirmed the optimum of 29,000 ms and the separate Windows shard retained its 12,000 ms load. All 3,000 generated budget decisions matched an independent exhaustive check, with 17 previously missed feasible budgets. The unchanged connected-fleet control with 16 runners and 1,024 jobs took 10.812 to 10.786 ms including JSON decoding across 25 alternating batches after 80 warmups. History replay rejects repeated paths to the same canonical report and accepts distinct files with equal content. The Windows directory alias, unchanged matrix output on errors and independent samples were verified. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47632790615) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.44) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.44.zip)
+matched the publisher archive and registry SHA-256 `77d1aae9ae00d2fdc027b41617f0ba1a76309b8b7be25dd9c7112f1d364a4382`.
+Registry publication timestamp: 2026-12-06T09:24:08.818958+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the disjoint Linux pair's 29,000 ms budget, 12,000 ms Windows load, and the just-too-tight budget.
+
 ## Mooncakes 0.1.43 publication on 2026-12-06
 
 The release source was `f762a2f50456f36c891c40b91259b017fd4380ab`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47631503294)
