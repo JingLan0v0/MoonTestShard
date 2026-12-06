@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.40 publication on 2026-12-06
+
+The release source was `77f03eef818bd1dc06d96c7fcf31591b584ef6d5`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47625068982)
+passed on Windows and Ubuntu. All 48 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The timing-history adapter passes measured estimates separately from the original manifest. Six cases that 0.1.39 accepted during history replay are now rejected in both planning paths, including duplicate keys, escaped duplicates, decimal and exponent spellings, zero and an out-of-range duration. Default and valid-history matrices are byte-identical to 0.1.39. A measured null retains its established meaning and uses the estimate. Missing durations retain the existing estimation behavior. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47625069002) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.40) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.40.zip)
+matched the publisher archive and registry SHA-256 `4a89c4e04bb7a4573129e1cc53754a42a39b7eb85c45d266639c93995b20f1de`.
+Registry publication timestamp: 2026-12-06T07:54:54.582557+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified timing overlay, an exact budget match, default estimates for missing durations, and rejection of a decimal duration before overriding it.
+
 ## Mooncakes 0.1.39 publication on 2026-12-06
 
 The release source was `a120e7ef47cad9c0969aabe0ab56c3468193eadb`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47624035789)
