@@ -823,12 +823,25 @@ fn choose_budget_halves(
 fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
   let loads = [0, 0]
   let flexible : Array[Int32] = []
+  let mut granularity = 0
   for i, option in schedule.options {
+    let duration = option.batch.estimate
     if option.eligible.length() == 1 {
-      loads[schedule.worker_of[i]] += option.batch.estimate
+      loads[schedule.worker_of[i]] += duration
     } else {
       flexible.push(i)
+      if granularity != 1 && granularity != duration {
+        granularity = duration_gcd(granularity, duration)
+      }
     }
+  }
+  let total = schedule.loads[0] + schedule.loads[1]
+  let minimum = (total - budget - loads[0]).max(0)
+  let maximum = budget - loads[0]
+  // Only flexible batches can change the first runner's load. Their
+  // combined duration must be a multiple of their common divisor.
+  if round_bound(minimum, granularity) > maximum {
+    return
   }
   let chosen = Array::make(flexible.length(), 1)
   fn visit(i : Int32, left : Int32, right : Int32) -> Bool {
@@ -853,9 +866,7 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
     // At most 2^16 complete assignments, with early pruning on each load.
     visit(0, loads[0], loads[1])
   } else {
-    let total = schedule.loads[0] + schedule.loads[1]
-    let minimum = (total - budget - loads[0]).max(0)
-    let maximum = budget - loads[0]
+
     // Keep existing solutions and skip a second search if the first one
     // already established that no subset can fit.
     match
