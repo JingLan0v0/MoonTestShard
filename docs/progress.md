@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.30
+
+Published on 2026-12-06. For a local Release comparison against 0.1.29 with 32 runners, 16 independent eligibility pools, and 1,024 jobs, planner-only median was 0.416 to 0.389 ms after 80 warmups and 25 interleaved batches of 50 plans, excluding parsing and process startup. Both versions produced byte-identical reports for the disjoint-pool and distinct-eligibility fixtures, 36 generated mixed cases, and the default matrix. Reversing input order also preserved the tested reports. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47615734579) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.29
 
 Published on 2026-12-06. The constrained GPU pool example has a one-millisecond CPU-only batch, making its global duration granularity one millisecond. Rounding the pool's own bound still strengthened the result from 150 to 180 seconds, proving the 150-second budget infeasible. An independent enumeration found a 180-second optimum. The larger unrelated CPU load and the spare-eligible batch were checked separately. Exhaustive checks across 64 generated manifests found 25 tighter bounds with no changed assignments. The default CI matrix was byte-identical to 0.1.28. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614987506) ran and audited three shards and produced the verified timing report.
