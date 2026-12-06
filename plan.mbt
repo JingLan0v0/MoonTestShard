@@ -741,22 +741,25 @@ priv trait BudgetParents {
 }
 
 ///|
-impl BudgetParents for Array[(Int32, Int32)] with fn remember(
+impl BudgetParents for FixedArray[Int32] with fn remember(
   self,
   total,
   batch,
   previous,
 ) {
-  if self[total].0 >= 0 {
+  if self[total] != 0 {
     return false
   }
-  self[total] = (batch, previous)
+  // Indexed sums fit in 16 bits. Batch indices are below the 1,024-job
+  // limit, so store their one-based values above the sum and reserve zero.
+  self[total] = ((batch + 1) << 16) | previous
   true
 }
 
 ///|
-impl BudgetParents for Array[(Int32, Int32)] with fn predecessor(self, total) {
-  self[total]
+impl BudgetParents for FixedArray[Int32] with fn predecessor(self, total) {
+  let state = self[total]
+  ((state >> 16) - 1, state & 0xffff)
 }
 
 ///|
@@ -802,7 +805,7 @@ fn choose_budget_subset(
   let last = maximum / unit
   if last < 65536 {
     let first = round_bound(minimum, unit) / unit
-    let parents = Array::make(last + 1, (-1, 0))
+    let parents = FixedArray::make(last + 1, 0)
     search_budget_subset(options, flexible, first, last, chosen, parents, unit)
   } else {
     let parents = Map([(0, (-1, 0))])
