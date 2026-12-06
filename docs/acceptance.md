@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.15 publication on 2026-12-06
+
+The release source was `f7276f7f3623e54219226f59e7e340813a3294f1`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47603173936)
+passed on Windows and Ubuntu. All 36 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+In the same fixture, two runners tied at an estimated 16 ms. Relocating one batch from each reduced the planned makespan to 14 ms and met the 14 ms budget. Exhaustive assignment confirmed 14 ms was optimal for this fixture. The plan kept runner eligibility and co-location, and the default matrix reproduced 0.1.14. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47603173978) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.15) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.15.zip)
+matched the publisher archive and registry SHA-256 `a11ba42d1602536051d5213149522dae393e52df02a7e47095e7cb5fff998074`.
+Registry publication timestamp: 2026-12-06T03:26:48.267834+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified the tied-runner fixture and the budget verdict.
+
 ## Mooncakes 0.1.14 publication on 2026-12-06
 
 The release source was `bc31c31c66585ac8898470c09414e21a85e4795c`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47602470853)

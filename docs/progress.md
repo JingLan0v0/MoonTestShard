@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.15
+
+Published on 2026-12-06. In the same fixture, two runners tied at an estimated 16 ms. Relocating one batch from each reduced the planned makespan to 14 ms and met the 14 ms budget. Exhaustive assignment confirmed 14 ms was optimal for this fixture. The plan kept runner eligibility and co-location, and the default matrix reproduced 0.1.14. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47603173978) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.14
 
 Published on 2026-12-06. The same constrained test manifest fell from a 33 ms to a 28 ms estimated makespan after refining both starting assignments. It met the 28 ms budget with the estimate lower bound of 25 ms. All checks were assigned exactly once, runner requirements and co-location held, and the default CI matrix matched 0.1.13. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47602470986) ran and audited three shards and produced the verified timing report.
