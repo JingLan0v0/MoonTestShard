@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.34 publication on 2026-12-06
+
+The release source was `3aeb6f5d9023f0a7f11fabc505550d391775f7f0`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47619596783)
+passed on Windows and Ubuntu. All 45 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+Sparse work tables are indexed by runner count. The scan considers smaller masks and directly adds the exact mask, omitting equal-sized nonmatching masks and larger masks. For 16 runners and 1,024 wide eligibility sets, local Release planning median was 4.775 to 4.223 ms across 25 interleaved batches of 50 plans after 80 warmups. Wide, narrow, dense, 36 mixed, and 24 generated sparse reports matched 0.1.33 byte for byte, as did the rejected and feasible pinned-budget reports and the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47619596923) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.34) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.34.zip)
+matched the publisher archive and registry SHA-256 `67780e9d26992bfb70d14ebefe85e6d4a26c89bb387d5e873d448b956fa45544`.
+Registry publication timestamp: 2026-12-06T06:47:54.352329+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified all 1,024 assignments in the wide case, including the three pinned tasks, and verified both makespan and lower bound.
+
 ## Mooncakes 0.1.33 publication on 2026-12-06
 
 The release source was `893817b6ba82637691e72a20e56bb7c14589a14b`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618790286)

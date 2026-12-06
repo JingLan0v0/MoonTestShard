@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.34
+
+Published on 2026-12-06. Sparse work tables are indexed by runner count. The scan considers smaller masks and directly adds the exact mask, omitting equal-sized nonmatching masks and larger masks. For 16 runners and 1,024 wide eligibility sets, local Release planning median was 4.775 to 4.223 ms across 25 interleaved batches of 50 plans after 80 warmups. Wide, narrow, dense, 36 mixed, and 24 generated sparse reports matched 0.1.33 byte for byte, as did the rejected and feasible pinned-budget reports and the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47619596923) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.33
 
 Published on 2026-12-06. For the two-runner fixture with 28 even-duration flexible batches and one 1 ms pinned batch on each runner, each runner has odd load. The 3,367,496 ms budget is impossible, and 3,367,497 ms was verified feasible. In Release the impossible fixture's local planning median was 16.560 to 0.126 ms across 15 interleaved batches of 10 plans after 20 warmups. Exact reports matched 0.1.32 for the two budgets, the earlier recovered 21- and 28-batch cases, the 29-batch cutoff, both larger-fleet fixtures, and the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618790365) ran and audited three shards and produced the verified timing report.
