@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.20
+
+Published on 2026-12-06. On the same four-runner fixture, the 0.1.19 plan stalled at 21 ms. Version 0.1.20 moved one batch from each of the two tied runners to separate eligible destinations, reaching the 18 ms budget. Independent exhaustive assignment confirmed 18 ms was optimal for this fixture. Runner requirements and co-location were checked, and the default matrix matched 0.1.19. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47606477791) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.19
 
 Published on 2026-12-06. After a successful shard, 0.1.18 left its old receipt in the shared output directory when a sequential retry failed. Reproductions covered incorrect runner labels, malformed JSON, and a failed tool subprocess. Version 0.1.19 invalidated the targeted receipt in all three cases, left the other runner's receipt intact, and published a fresh receipt after a successful retry. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47605810329) ran and audited three shards and produced the verified timing report.
