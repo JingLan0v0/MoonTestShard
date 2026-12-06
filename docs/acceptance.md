@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.26 publication on 2026-12-06
+
+The release source was `18b0db77d46366a275cb6d65c6eb714f3f5e3069`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47612454156)
+passed on Windows and Ubuntu. All 42 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+Local Release planning median on a 32-runner, 1,024-job fixture with five recurring eligibility sets was 0.591 ms before and 0.527 ms after. This comparison excluded process startup and JSON parsing and used 15 interleaved batches of ten plans. The repeated-mask and distinct-mask reports, reversed inputs and default CI matrix all matched 0.1.25 byte for byte. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47612454160) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.26) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.26.zip)
+matched the publisher archive and registry SHA-256 `3b4d86cfbcec9400e9b0d77e552f7f421cb9869e8ec0077139cbf66a68b069bb`.
+Registry publication timestamp: 2026-12-06T05:20:05.932370+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified the runner requirements and budget verdict in the three-runner scheduling example.
+
 ## Mooncakes 0.1.25 publication on 2026-12-06
 
 The release source was `5bfc7bffd8bf218b4ec1a4ba653038d3aa0ffb15`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47611339533)

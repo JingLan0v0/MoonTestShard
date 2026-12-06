@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.26
+
+Published on 2026-12-06. Local Release planning median on a 32-runner, 1,024-job fixture with five recurring eligibility sets was 0.591 ms before and 0.527 ms after. This comparison excluded process startup and JSON parsing and used 15 interleaved batches of ten plans. The repeated-mask and distinct-mask reports, reversed inputs and default CI matrix all matched 0.1.25 byte for byte. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47612454160) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.25
 
 Published on 2026-12-06. On the same four-runner fixture, the indivisible batches were restricted to three workers in two overlapping eligibility pools. The lower bound rose from 56 ms to 70 ms and certified that the 69 ms budget was infeasible. The schedule stayed identical, and independent enumeration confirmed 70 ms as the optimum. The default matrix remained byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47611339469) ran and audited three shards and produced the verified timing report.
