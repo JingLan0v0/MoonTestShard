@@ -159,6 +159,19 @@ export function twoRunnerResidueRequest() {
   };
 }
 
+export function granularIndexedBudgetRequest(indexed) {
+  return {
+    ...indexed,
+    budget_ms: 3204242,
+    jobs: indexed.jobs.map(job => ({
+      ...job,
+      duration_ms: job.requires?.length
+        ? (job.id === 'windows-preflight' ? 41 : job.duration_ms)
+        : job.duration_ms * 100,
+    })),
+  };
+}
+
 export function verify({ check, file, fixture }) {
   for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1]]) {
     const request = fixture(name);
@@ -274,6 +287,18 @@ export function verify({ check, file, fixture }) {
   assert.equal(indexedPlan.within_budget, true);
   const indexedUnbudgeted = check({ ...indexedRequest, budget_ms: undefined });
   assert.equal(indexedUnbudgeted.makespan_ms, 32082);
+  const granularBudget = granularIndexedBudgetRequest(indexedRequest);
+  const granularPlan = check(granularBudget);
+  inspect(granularPlan, granularBudget);
+  assert.deepEqual(granularPlan.shards.map(shard => shard.estimated_ms), [3204237, 3204241]);
+  assert.equal(granularPlan.lower_bound_ms, 3204239);
+  assert.equal(granularPlan.makespan_ms, 3204241);
+  assert.equal(granularPlan.within_budget, true);
+  const granularUnbudgeted = check({ ...granularBudget, budget_ms: undefined });
+  assert.equal(granularUnbudgeted.makespan_ms, 3204537);
+  assert.deepEqual(check({ ...granularBudget, budget_ms: 3204240 }, 1), {
+    ...granularUnbudgeted, within_budget: false,
+  });
   const residueRequest = twoRunnerResidueRequest();
   const residuePlan = check(residueRequest, 1);
   inspect(residuePlan, residueRequest);
@@ -401,5 +426,5 @@ export function verify({ check, file, fixture }) {
   assert.ok(sparsePlan.shards[31].jobs.includes('pool-1-task-32768'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 19, seededPartitionChecks: 12, reversedManifestChecks: 18, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length };
+  return { fixtureFiles: 19, seededPartitionChecks: 12, reversedManifestChecks: 18, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length };
 }

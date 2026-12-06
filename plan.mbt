@@ -788,6 +788,7 @@ fn choose_budget_subset(
   minimum : Int32,
   maximum : Int32,
   chosen : Array[Int32],
+  granularity : Int32,
 ) -> BudgetSearch {
   if minimum > maximum {
     return NoSolution
@@ -795,15 +796,19 @@ fn choose_budget_subset(
   if minimum == 0 {
     return Found
   }
-  // Bounded budgets can index predecessor states by their exact sum.
-  // Larger budgets reuse the sparse representation without allocating
-  // space for unreachable sums.
-  if maximum < 65536 {
-    let parents = Array::make(maximum + 1, (-1, 0))
-    search_budget_subset(options, flexible, minimum, maximum, chosen, parents)
+  // Every reachable sum is a multiple of the flexible batches' GCD.
+  // Rounded endpoints retain exactly the same set of feasible sums.
+  let unit = granularity.max(1)
+  let last = maximum / unit
+  if last < 65536 {
+    let first = round_bound(minimum, unit) / unit
+    let parents = Array::make(last + 1, (-1, 0))
+    search_budget_subset(options, flexible, first, last, chosen, parents, unit)
   } else {
     let parents = Map([(0, (-1, 0))])
-    search_budget_subset(options, flexible, minimum, maximum, chosen, parents)
+    search_budget_subset(
+      options, flexible, minimum, maximum, chosen, parents, 1,
+    )
   }
 }
 
@@ -815,12 +820,13 @@ fn[Parents : BudgetParents] search_budget_subset(
   maximum : Int32,
   chosen : Array[Int32],
   parents : Parents,
+  unit : Int32,
 ) -> BudgetSearch {
   let reachable = [0]
   let mut remaining = 65536
   let mut target = 0
   for i, index in flexible {
-    let duration = options[index].batch.estimate
+    let duration = options[index].batch.estimate / unit
     // Only extend totals from before this batch, so it can be selected once.
     let previous_count = reachable.length()
     for j in 0..<previous_count {
@@ -979,7 +985,14 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
     // Keep existing solutions and skip a second search if the first one
     // already established that no subset can fit.
     match
-      choose_budget_subset(schedule.options, flexible, minimum, maximum, chosen) {
+      choose_budget_subset(
+        schedule.options,
+        flexible,
+        minimum,
+        maximum,
+        chosen,
+        granularity,
+      ) {
       Found => true
       NoSolution => false
       LimitReached =>
