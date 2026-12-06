@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.32 publication on 2026-12-06
+
+The release source was `f6b7ac7c693863f2ffd895dbedf3a22ce682e1d6`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618013459)
+passed on Windows and Ubuntu. All 45 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+For the two-runner 21-flexible-batch case, 0.1.31 exited 1 with a 1,304,781 ms schedule. This version exited 0 with a 1,303,975 ms schedule and met the stated budget. A separate bitset reachability check confirmed feasibility, and the total workload proved optimality. Runner eligibility, co-location and task coverage were checked. The reversed input gave the same report, the budget reduced by one millisecond stayed rejected, and the default CI matrix matched byte for byte. Exhaustive enumeration covered all 2,097,152 partitions of the 21 flexible batches. The 28-batch feasible and infeasible cases and the 29-batch fallback cutoff were checked. In a local Release run, the recovered fixture took 7.452 to 8.112 ms per plan across 15 interleaved batches of 10 plans after 20 warmups. The 28-batch infeasible case took 9.320 to 15.134 ms. The broad and sparse fleet report comparisons were also exact. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618013469) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.32) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.32.zip)
+matched the publisher archive and registry SHA-256 `827d5216ab88c0005d016d16babd801ebaa89582a13bc1f53796c45dab45df94`.
+Registry publication timestamp: 2026-12-06T06:29:28.323613+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the recovered 21-batch plan, budget, pinned preflight jobs, and co-located compile group.
+
 ## Mooncakes 0.1.31 publication on 2026-12-06
 
 The release source was `a69f73c6c753133538c9fd5811273a7462234388`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47616808924)
