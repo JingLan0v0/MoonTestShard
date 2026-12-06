@@ -82,3 +82,35 @@ test "label intersections retain the worker at bit thirty-one" {
   assert_eq(plan.makespan_ms, 18)
   assert_eq(plan.lower_bound_ms, 18)
 }
+
+///|
+test "label validation preserves short lists and the first invalid label" {
+  let long_label = "a".repeat(129)
+  let cases : Array[(Array[String], Array[String], String)] = [
+    ([""], [], "invalid or duplicate worker label: "),
+    (["gpu"], [""], "invalid or duplicate required label: "),
+    ([long_label], [], "invalid or duplicate worker label: " + long_label),
+    (
+      ["gpu"],
+      [long_label],
+      "invalid or duplicate required label: " + long_label,
+    ),
+    (["gpu"], ["gpu", "gpu", ""], "invalid or duplicate required label: gpu"),
+    (["gpu"], ["gpu", "", "gpu"], "invalid or duplicate required label: "),
+    (Array::make(17, "gpu"), [], "worker label accepts at most 16 labels"),
+  ]
+  for entry in cases {
+    let (labels, requires, expected) = entry
+    let request : @testshard.Request = {
+      workers: [{ id: "runner", labels, }],
+      jobs: [{ id: "check", duration_ms: Some(10), group: None, requires, }],
+      default_duration_ms: 10,
+      budget_ms: None,
+    }
+    try @testshard.plan(request) catch {
+      @testshard.PlanError(message) => assert_eq(message, expected)
+    } noraise {
+      _ => fail("expected label validation error")
+    }
+  }
+}

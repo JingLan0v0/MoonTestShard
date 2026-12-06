@@ -68,8 +68,16 @@ fn validate_labels(
   labels : Array[String],
   kind : String,
 ) -> Unit raise PlanError {
-  if labels.length() > 16 {
+  let count = labels.length()
+  if count > 16 {
     raise PlanError(kind + " accepts at most 16 labels")
+  }
+  if count <= 1 {
+    // No duplicate is possible, but the single label still needs validation.
+    if count == 1 && !valid_name(labels[0]) {
+      raise PlanError("invalid or duplicate " + kind + ": " + labels[0])
+    }
+    return
   }
   let seen : Map[String, Bool] = Map([])
   for name in labels {
