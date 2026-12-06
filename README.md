@@ -16,6 +16,7 @@ node _build/js/release/build/cmd/main/main.js examples/tied-workers-split.json
 node _build/js/release/build/cmd/main/main.js examples/relocation-chain.json
 node _build/js/release/build/cmd/main/main.js examples/repeated-relocation-chain.json
 node _build/js/release/build/cmd/main/main.js examples/two-runner-budget.json
+node _build/js/release/build/cmd/main/main.js examples/disjoint-runner-budget.json
 node _build/js/release/build/cmd/main/main.js examples/two-runner-budget-wide.json
 node _build/js/release/build/cmd/main/main.js examples/two-runner-budget-halves.json
 node _build/js/release/build/cmd/main/main.js examples/two-runner-budget-indexed.json
@@ -41,6 +42,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 | `relocation-chain.json` | 最忙的运行机转出一组，接收方同时转出另一组腾出余量，预计完工时间从 28 ms 降至 25 ms，达到预算并退出 0 |
 | `repeated-relocation-chain.json` | 两段式转移发现后续可行调整，将预计完工时间从 106 秒降到 93 秒，达到预算并退出 0 |
 | `two-runner-budget.json` | 两台运行机的初始调度预计需要 31 ms。搜索可行分配后，两台运行机各预计用时 29 ms，达到预算并退出 0 |
+| `disjoint-runner-budget.json` | 两台 Linux 运行机重新分配各自的任务，把预计完工时间从 31 秒缩短至 29 秒。独立的 Windows 运行机仍预计用时 12 秒，退出 0 |
 | `two-runner-budget-wide.json` | 17 个整组任务可在两台运行机之间调配。搜索后预计完工时间为 2,907 ms，达到预算并退出 0 |
 | `two-runner-budget-halves.json` | 21 个可调配任务组用尽首轮搜索额度后，分半搜索找到 1,303,975 ms 的预算内方案，退出 0 |
 | `two-runner-budget-indexed.json` | 30 个可调配任务组按工时索引进行预算搜索，两台运行机各用 32,079 ms，达到预算并退出 0 |
@@ -63,7 +65,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 当运行机数量至多为 12 且不同的可用运行机组合足够多时，调度器预先汇总各子集需承担的工时，以减少下界计算中的重复扫描。其他清单复用已汇总的运行机组合工时。组合较多时，扫描可以跳过运行机数量超过查询集合的组合。
 
-两台运行机的方案超过明确给定的预算时，若预算达到下界，调度器在搜索前扣除固定分配的任务工时。其余任务组只能按整组分配，所以分给其中一台运行机的总工时必须是这些任务组工时的最大公约数的倍数。预算允许的范围内若无这样的倍数，调度器直接保留已有分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。调度器用可调配任务组工时的最大公约数缩小索引范围。范围可用至多 65,536 个位置表示时，按工时的整倍数直接索引已找到的组合。搜索找到可行方案即停止。首轮达到计算量上限且有 17 至 28 个可调配任务组时，再将这些组分成两半，每半最多枚举 16,384 个工时组合。有合适的两半组合就重新分配，否则保留先前的方案。超过 28 个可调配任务组时，首轮用尽额度后保留先前的方案。
+方案超过明确给定的预算时，若预算达到下界，调度器会对独立的双运行机组尝试重新分配。独立组的任务只可在这两台运行机上执行，两台运行机也无法接收组外任务。搜索前扣除固定分配的任务工时。其余任务组只能按整组分配，所以分给其中一台运行机的总工时必须是这些任务组工时的最大公约数的倍数。预算允许的范围内若无这样的倍数，调度器直接保留已有分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。调度器用可调配任务组工时的最大公约数缩小索引范围。范围可用至多 65,536 个位置表示时，按工时的整倍数直接索引已找到的组合。搜索找到可行方案即停止。首轮达到计算量上限且有 17 至 28 个可调配任务组时，再将这些组分成两半，每半最多枚举 16,384 个工时组合。有合适的两半组合就重新分配，否则保留先前的方案。超过 28 个可调配任务组时，首轮用尽额度后保留先前的方案。
 
 当所有任务组都能交给任意运行机时，调度器直接从已排序工时计算下界。工作量较大的同类运行机清单用一个小型选择树追踪最轻的运行机，工时相同仍按运行机顺序选择。
 
@@ -75,9 +77,9 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 ## Mooncakes 安装
 
-在使用方项目执行 `moon add JingLan0v0/testshard@0.1.43`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
+在使用方项目执行 `moon add JingLan0v0/testshard@0.1.44`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
 
-[Mooncakes 0.1.43](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.43) · [发布与验证记录](docs/acceptance.md)
+[Mooncakes 0.1.44](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.44) · [发布与验证记录](docs/acceptance.md)
 
 ## GitHub Actions 实例
 

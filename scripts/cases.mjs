@@ -202,7 +202,7 @@ export function homogeneousFleetRequest(workerCount = 32) {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['repeated-relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1], ['cross-pool-duration-granularity', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['repeated-relocation-chain', 0], ['two-runner-budget', 0], ['disjoint-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1], ['cross-pool-duration-granularity', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -277,6 +277,49 @@ export function verify({ check, file, fixture }) {
   const withoutBudget = check({ ...exactRequest, budget_ms: undefined });
   assert.equal(withoutBudget.makespan_ms, 31);
   assert.deepEqual(check({ ...exactRequest, budget_ms: 28 }, 1), { ...withoutBudget, within_budget: false });
+  const poolRequest = fixture('disjoint-runner-budget');
+  const poolReport = file('disjoint-runner-budget', 0);
+  assert.equal(poolReport.lower_bound_ms, 29000);
+  assert.equal(poolReport.makespan_ms, 29000);
+  assert.equal(poolReport.within_budget, true);
+  assert.deepEqual(poolReport.shards.map(shard => shard.estimated_ms), [29000, 29000, 12000]);
+  const poolWithoutBudget = check({ ...poolRequest, budget_ms: undefined });
+  assert.equal(poolWithoutBudget.makespan_ms, 31000);
+  assert.deepEqual(check({ ...poolRequest, budget_ms: 28999 }, 1), {
+    ...poolWithoutBudget, within_budget: false,
+  });
+  const linkedPool = {
+    ...poolRequest,
+    workers: poolRequest.workers.map(worker => worker.id === 'linux-b'
+      ? worker : { ...worker, labels: [...worker.labels, 'cross-platform'] }),
+    jobs: [...poolRequest.jobs, { id: 'bridge', duration_ms: 1, requires: ['cross-platform'] }],
+  };
+  const linkedReport = check(linkedPool, 1);
+  inspect(linkedReport, linkedPool);
+  assert.equal(linkedReport.makespan_ms, 31000);
+  const additionalPair = {
+    ...poolRequest,
+    workers: [
+      ...poolRequest.workers,
+      ...poolRequest.workers.slice(0, 2).map(worker => ({
+        id: 'second-' + worker.id, labels: worker.labels.map(label => 'second-' + label),
+      })),
+    ],
+    jobs: [
+      ...poolRequest.jobs,
+      ...poolRequest.jobs.slice(0, -1).map(job => ({
+        ...job, id: 'second-' + job.id, group: job.group && 'second-' + job.group,
+        requires: job.requires.map(label => 'second-' + label),
+      })),
+    ],
+  };
+  const additionalPairReport = check(additionalPair);
+  inspect(additionalPairReport, additionalPair);
+  assert.deepEqual(Object.fromEntries(additionalPairReport.shards.map(shard =>
+    [shard.worker, shard.estimated_ms])), {
+    'linux-a': 29000, 'linux-b': 29000, 'second-linux-a': 29000, 'second-linux-b': 29000,
+    'windows-a': 12000,
+  });
   const impossible = {
     workers: exactRequest.workers, jobs: [4, 4, 2].map((duration_ms, i) => ({ id: 'job-' + i, duration_ms })),
   };
@@ -505,5 +548,5 @@ export function verify({ check, file, fixture }) {
   assert.ok(sparsePlan.shards[31].jobs.includes('pool-1-task-32768'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 21, seededPartitionChecks: 12, reversedManifestChecks: 20, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, repeatedRelocationChainMakespanMs: 93000, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length, tiedReceiverCapacityChecks: tiedCapacity.jobs.length, homogeneousFleetChecks: homogeneous.jobs.length };
+  return { fixtureFiles: 22, seededPartitionChecks: 12, reversedManifestChecks: 21, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, repeatedRelocationChainMakespanMs: 93000, twoRunnerBudgetMs: 29, disjointRunnerBudgetMs: 29000, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length, tiedReceiverCapacityChecks: tiedCapacity.jobs.length, homogeneousFleetChecks: homogeneous.jobs.length };
 }

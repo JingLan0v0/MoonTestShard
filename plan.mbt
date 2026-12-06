@@ -1045,14 +1045,28 @@ fn choose_budget_halves(
 }
 
 ///|
-fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
+fn fit_two_worker_budget(
+  schedule : Schedule,
+  budget : Int32,
+  left_worker : Int32,
+  right_worker : Int32,
+) -> Unit {
+  let total = schedule.loads[left_worker] + schedule.loads[right_worker]
+  if total > 2 * budget {
+    return
+  }
+  let pool = (1U << left_worker) | (1U << right_worker)
   let loads = [0, 0]
   let flexible : Array[Int32] = []
   let mut granularity = 0
   for i, option in schedule.options {
+    if (option.mask & pool) == 0U {
+      continue
+    }
     let duration = option.batch.estimate
     if option.eligible.length() == 1 {
-      loads[schedule.worker_of[i]] += duration
+      let side = if schedule.worker_of[i] == left_worker { 0 } else { 1 }
+      loads[side] += duration
     } else {
       flexible.push(i)
       if granularity != 1 && granularity != duration {
@@ -1060,7 +1074,6 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
       }
     }
   }
-  let total = schedule.loads[0] + schedule.loads[1]
   let minimum = (total - budget - loads[0]).max(0)
   let maximum = budget - loads[0]
   // Only flexible batches can change the first runner's load. Their
@@ -1120,13 +1133,44 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
     return
   }
   for i, index in flexible {
-    let worker = chosen[i]
-    schedule.worker_of[index] = worker
-    loads[worker] += schedule.options[index].batch.estimate
+    let side = chosen[i]
+    schedule.worker_of[index] = if side == 0 {
+      left_worker
+    } else {
+      right_worker
+    }
+    loads[side] += schedule.options[index].batch.estimate
   }
-  schedule.loads[0] = loads[0]
-  schedule.loads[1] = loads[1]
-  schedule.makespan = loads[0].max(loads[1])
+  schedule.loads[left_worker] = loads[0]
+  schedule.loads[right_worker] = loads[1]
+}
+
+///|
+fn fit_worker_budgets(schedule : Schedule, budget : Int32) -> Unit {
+  if schedule.loads.length() == 2 {
+    fit_two_worker_budget(schedule, budget, 0, 1)
+  } else {
+    let connections = Array::make(schedule.loads.length(), 0U)
+    for option in schedule.options {
+      for worker in option.eligible {
+        connections[worker] = connections[worker] | option.mask
+      }
+    }
+    for worker, current in schedule.loads {
+      let pool = connections[worker]
+      if current <= budget || pool.popcnt() != 2 {
+        continue
+      }
+      let left = pool.ctz()
+      let right = (pool & (pool - 1U)).ctz()
+      // A batch eligible for either runner cannot also run outside the pair.
+      // Both runners must have the same complete eligibility neighborhood.
+      if connections[left] == pool && connections[right] == pool {
+        fit_two_worker_budget(schedule, budget, left, right)
+      }
+    }
+  }
+  schedule.makespan = schedule.loads.fold(init=0, (peak, load) => peak.max(load))
 }
 
 ///|
@@ -1249,11 +1293,10 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     }
     improve(schedule, lower)
   }
-  if workers.length() == 2 &&
-    request.budget_ms is Some(budget) &&
+  if request.budget_ms is Some(budget) &&
     budget >= lower &&
     schedule.makespan > budget {
-    fit_two_worker_budget(schedule, budget)
+    fit_worker_budgets(schedule, budget)
   }
   let makespan = schedule.makespan
   // Leave search thresholds unchanged. A reported finish time is a multiple

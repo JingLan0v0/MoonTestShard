@@ -1,0 +1,18 @@
+{
+  "workers": [
+    {"id": "linux-a", "labels": ["linux", "primary"]},
+    {"id": "linux-b", "labels": ["linux", "secondary"]},
+    {"id": "windows-a", "labels": ["windows"]}
+  ],
+  "jobs": [
+    {"id": "compile-a", "duration_ms": 7000, "group": "compile-handoff", "requires": ["linux"]},
+    {"id": "compile-b", "duration_ms": 8000, "group": "compile-handoff", "requires": ["linux"]},
+    {"id": "cli-tests", "duration_ms": 8000, "requires": ["linux"]},
+    {"id": "unit-tests", "duration_ms": 12000, "requires": ["linux"]},
+    {"id": "lint", "duration_ms": 3000, "requires": ["linux"]},
+    {"id": "linux-primary", "duration_ms": 9000, "requires": ["primary"]},
+    {"id": "linux-secondary", "duration_ms": 11000, "requires": ["secondary"]},
+    {"id": "windows-smoke", "duration_ms": 12000, "requires": ["windows"]}
+  ],
+  "budget_ms": 29000
+}
