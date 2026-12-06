@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.29 publication on 2026-12-06
+
+The release source was `6de2caf04ccfd08ceae07ddd627a8bc8d351552d`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614987325)
+passed on Windows and Ubuntu. All 44 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The constrained GPU pool example has a one-millisecond CPU-only batch, making its global duration granularity one millisecond. Rounding the pool's own bound still strengthened the result from 150 to 180 seconds, proving the 150-second budget infeasible. An independent enumeration found a 180-second optimum. The larger unrelated CPU load and the spare-eligible batch were checked separately. Exhaustive checks across 64 generated manifests found 25 tighter bounds with no changed assignments. The default CI matrix was byte-identical to 0.1.28. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614987506) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.29) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.29.zip)
+matched the publisher archive and registry SHA-256 `ec0b998448be96ad42405d0413208f2f30b71986d36a89e1a4c0b74e4b1a6279`.
+Registry publication timestamp: 2026-12-06T05:51:49.347448+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer checked the GPU co-location assignment, independent CPU task, tightened lower bound, and budget verdict.
+
 ## Mooncakes 0.1.28 publication on 2026-12-06
 
 The release source was `999d6396606e51b1a35e17302142417ea7a21bd2`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614125687)

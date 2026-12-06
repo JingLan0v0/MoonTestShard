@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.29
+
+Published on 2026-12-06. The constrained GPU pool example has a one-millisecond CPU-only batch, making its global duration granularity one millisecond. Rounding the pool's own bound still strengthened the result from 150 to 180 seconds, proving the 150-second budget infeasible. An independent enumeration found a 180-second optimum. The larger unrelated CPU load and the spare-eligible batch were checked separately. Exhaustive checks across 64 generated manifests found 25 tighter bounds with no changed assignments. The default CI matrix was byte-identical to 0.1.28. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614987506) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.28
 
 Published on 2026-12-06. In the co-located integration example, the whole-batch duration granularity increased the lower bound from 150 to 180 seconds, proving that the 150-second budget was infeasible. An independent enumeration also found a 180-second optimum. The assignments and makespan matched 0.1.27, and the default CI matrix was byte-identical. Independent exhaustive checks covered 64 additional inputs with 21 tighter lower bounds, all sound and with matching assignments. The 1,024-job maximum total passed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614125720) ran and audited three shards and produced the verified timing report.
