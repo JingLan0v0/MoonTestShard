@@ -757,6 +757,18 @@ fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
 }
 
 ///|
+fn duration_gcd(left : Int32, right : Int32) -> Int32 {
+  let mut first = left
+  let mut second = right
+  while second > 0 {
+    let remainder = first % second
+    first = second
+    second = remainder
+  }
+  first
+}
+
+///|
 /// Select a deterministic initial assignment and improve it with whole-group moves and exchanges.
 pub fn plan(request : Request) -> Plan raise PlanError {
   validate(request)
@@ -768,9 +780,14 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   let options = placements(batches, workers)
   let mut total = 0
   let mut largest = 0
+  let mut granularity = 0
   for option in options {
-    total += option.batch.estimate
-    largest = largest.max(option.batch.estimate)
+    let duration = option.batch.estimate
+    total += duration
+    largest = largest.max(duration)
+    if granularity != 1 {
+      granularity = duration_gcd(granularity, duration)
+    }
   }
   let lower = largest
     .max((total + workers.length() - 1) / workers.length())
@@ -823,13 +840,20 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     fit_two_worker_budget(schedule, budget)
   }
   let makespan = schedule.makespan
+  // Leave search thresholds unchanged. A reported finish time is a multiple
+  // of the granularity because each runner executes whole batches.
+  let lower_bound = if granularity > 1 {
+    (lower + granularity - 1) / granularity * granularity
+  } else {
+    lower
+  }
   {
     shards: make_shards(schedule, workers),
     estimated_jobs: jobs
     .filter(job => job.duration_ms is None)
     .map(job => job.id),
     makespan_ms: makespan,
-    lower_bound_ms: lower,
+    lower_bound_ms: lower_bound,
     within_budget: request.budget_ms.map(budget => makespan <= budget),
   }
 }

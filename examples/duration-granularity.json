@@ -1,0 +1,13 @@
+{
+  "workers": [
+    { "id": "runner-a" },
+    { "id": "runner-b" }
+  ],
+  "jobs": [
+    { "id": "prepare", "duration_ms": 45000, "group": "integration" },
+    { "id": "integration", "duration_ms": 75000, "group": "integration" },
+    { "id": "unit-tests", "duration_ms": 120000 },
+    { "id": "lint", "duration_ms": 60000 }
+  ],
+  "budget_ms": 150000
+}

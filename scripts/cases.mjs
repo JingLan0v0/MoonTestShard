@@ -87,7 +87,7 @@ export function repeatedEligibilityRequest() {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -166,7 +166,7 @@ export function verify({ check, file, fixture }) {
     workers: exactRequest.workers, jobs: [4, 4, 2].map((duration_ms, i) => ({ id: 'job-' + i, duration_ms })),
   };
   const impossiblePlan = check({ ...impossible, budget_ms: 5 }, 1);
-  assert.equal(impossiblePlan.lower_bound_ms, 5);
+  assert.equal(impossiblePlan.lower_bound_ms, 6);
   assert.equal(impossiblePlan.makespan_ms, 6);
   assert.deepEqual(impossiblePlan, { ...check(impossible), within_budget: false });
   const atLimit = {
@@ -220,6 +220,19 @@ export function verify({ check, file, fixture }) {
   inspect(sparePlan, spareCanHelp);
   assert.equal(sparePlan.lower_bound_ms, 55);
   assert.equal(sparePlan.makespan_ms, 55);
+  const indivisibleTime = file('duration-granularity', 1);
+  assert.equal(indivisibleTime.lower_bound_ms, 180000);
+  assert.equal(indivisibleTime.makespan_ms, 180000);
+  assert.equal(indivisibleTime.within_budget, false);
+  const granularityRequest = fixture('duration-granularity');
+  const mixedGranularity = {
+    ...granularityRequest,
+    jobs: granularityRequest.jobs.map(job =>
+      job.id === 'lint' ? { ...job, duration_ms: 60001 } : job),
+  };
+  const mixedGranularityPlan = check(mixedGranularity, 1);
+  inspect(mixedGranularityPlan, mixedGranularity);
+  assert.equal(mixedGranularityPlan.lower_bound_ms, 150001);
   const over = file('over-budget', 1);
   assert.equal(over.lower_bound_ms, 100);
   assert.equal(over.within_budget, false);
@@ -258,5 +271,5 @@ export function verify({ check, file, fixture }) {
   assert.ok(repeatedPlan.shards[31].jobs.includes('task-0000'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 15, seededPartitionChecks: 12, reversedManifestChecks: 14, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length };
+  return { fixtureFiles: 16, seededPartitionChecks: 12, reversedManifestChecks: 15, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length };
 }
