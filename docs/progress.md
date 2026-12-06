@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.35
+
+Published on 2026-12-06. For a two-runner fixture with 30 flexible task groups and a 32,079 ms budget, local Release planning median changed from 3.866 to 0.999 ms across 15 interleaved batches of 10 plans after 20 warmups. The version uses an indexed predecessor table for bounded sums and retains the sparse lookup for larger sums. The scaled sparse control measured 3.803 to 3.745 ms. Full reports, pinned eligibility, co-location, earlier bounded search cases, both 65,535/65,536 search-sum boundaries, 40 generated reports, broad and sparse fleet reports, and the default CI matrix matched 0.1.34. A separate run of the scaled control was 3.664 to 3.956 ms, showing timing variation for that control. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47620609303) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.34
 
 Published on 2026-12-06. Sparse work tables are indexed by runner count. The scan considers smaller masks and directly adds the exact mask, omitting equal-sized nonmatching masks and larger masks. For 16 runners and 1,024 wide eligibility sets, local Release planning median was 4.775 to 4.223 ms across 25 interleaved batches of 50 plans after 80 warmups. Wide, narrow, dense, 36 mixed, and 24 generated sparse reports matched 0.1.33 byte for byte, as did the rejected and feasible pinned-budget reports and the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47619596923) ran and audited three shards and produced the verified timing report.

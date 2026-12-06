@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.35 publication on 2026-12-06
+
+The release source was `547eca00c3cbc2e8c4ebea9709f1209c8baaf186`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47620609245)
+passed on Windows and Ubuntu. All 46 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+For a two-runner fixture with 30 flexible task groups and a 32,079 ms budget, local Release planning median changed from 3.866 to 0.999 ms across 15 interleaved batches of 10 plans after 20 warmups. The version uses an indexed predecessor table for bounded sums and retains the sparse lookup for larger sums. The scaled sparse control measured 3.803 to 3.745 ms. Full reports, pinned eligibility, co-location, earlier bounded search cases, both 65,535/65,536 search-sum boundaries, 40 generated reports, broad and sparse fleet reports, and the default CI matrix matched 0.1.34. A separate run of the scaled control was 3.664 to 3.956 ms, showing timing variation for that control. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47620609303) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.35) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.35.zip)
+matched the publisher archive and registry SHA-256 `7792c70fe429a8bd2904a3383970db9ba4a9507af96cc878b54dd5a6a3516cd3`.
+Registry publication timestamp: 2026-12-06T07:00:58.749129+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the plan stays within budget for the 30-group sample, both pinned preflight jobs, and the co-located browser group.
+
 ## Mooncakes 0.1.34 publication on 2026-12-06
 
 The release source was `3aeb6f5d9023f0a7f11fabc505550d391775f7f0`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47619596783)
