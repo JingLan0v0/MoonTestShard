@@ -53,6 +53,8 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 两台运行机的方案超过明确给定的预算时，若预算达到下界，调度器会搜索预算内的可行分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。搜索找到可行方案即停止。搜索未找到或达到计算量上限时，保留先前的方案。
 
+同一份清单中，如果多个任务组符合完全相同的运行机条件，调度器复用可用运行机列表，并保持按运行机 ID 决定平局的顺序。
+
 ## 本地验证
 
 安装 `toolchain.json` 锁定的 MoonBit 与 Node.js 后，运行 `node scripts/verify.mjs`。脚本执行 Debug、Release 单测和命令行样例，生成 `_build/verification-summary.json` 和本地发布包。验收证据见 [docs/acceptance.md](docs/acceptance.md)。

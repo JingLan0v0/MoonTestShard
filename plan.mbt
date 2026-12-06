@@ -46,6 +46,8 @@ fn placements(
       label_workers[label] = label_workers.get(label).unwrap_or(0U) | bit
     }
   }
+  // The candidate lists are shared read-only within this plan.
+  let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let result : Array[Placement] = []
   for batch in batches {
     let mut mask = all_workers
@@ -62,10 +64,18 @@ fn placements(
       }
       raise PlanError("no eligible worker for " + label)
     }
-    let eligible : Array[Int32] = []
-    for i in 0..<workers.length() {
-      if (mask & (1U << i)) != 0U {
-        eligible.push(i)
+    let eligible = match eligible_workers.get(mask) {
+      Some(indices) => indices
+      None => {
+        let indices : Array[Int32] = []
+        // Take the lowest set bit first to preserve runner tie-break order.
+        let mut remaining = mask
+        while remaining != 0U {
+          indices.push(remaining.ctz())
+          remaining = remaining & (remaining - 1U)
+        }
+        eligible_workers[mask] = indices
+        indices
       }
     }
     result.push({ batch, eligible, mask, })

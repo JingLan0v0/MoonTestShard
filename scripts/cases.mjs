@@ -73,6 +73,19 @@ export function wideEligibilityRequest() {
   return { workers, jobs };
 }
 
+export function repeatedEligibilityRequest() {
+  const workers = Array.from({ length: 32 }, (_, i) => ({
+    id: 'worker-' + String(i).padStart(2, '0'),
+    labels: i === 31 ? ['pool-3', 'last-runner'] : ['pool-' + (i % 4)],
+  }));
+  const jobs = Array.from({ length: 1024 }, (_, i) => ({
+    id: 'task-' + String(i).padStart(4, '0'),
+    duration_ms: 10,
+    requires: [i === 0 ? 'last-runner' : 'pool-' + (i % 4)],
+  }));
+  return { workers, jobs };
+}
+
 export function verify({ check, file, fixture }) {
   for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1]]) {
     const request = fixture(name);
@@ -237,7 +250,13 @@ export function verify({ check, file, fixture }) {
   inspect(widePlan, wideRequest);
   assert.equal(wideRequest.jobs.length, 1024);
   assert.equal(widePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
+  const repeatedRequest = repeatedEligibilityRequest();
+  const repeatedPlan = check(repeatedRequest);
+  inspect(repeatedPlan, repeatedRequest);
+  assert.equal(repeatedPlan.lower_bound_ms, 330);
+  assert.equal(repeatedPlan.makespan_ms, 330);
+  assert.ok(repeatedPlan.shards[31].jobs.includes('task-0000'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 15, seededPartitionChecks: 12, reversedManifestChecks: 14, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
+  return { fixtureFiles: 15, seededPartitionChecks: 12, reversedManifestChecks: 14, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length };
 }
