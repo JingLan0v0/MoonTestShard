@@ -132,16 +132,54 @@ fn dense_workloads(
 }
 
 ///|
+priv struct SparseWork {
+  entries : Array[(UInt32, Int32)]
+  ends_by_count : Array[Int32]
+}
+
+///|
+fn sparse_workloads(
+  workloads : Map[UInt32, PoolWork],
+  worker_count : Int32,
+) -> SparseWork {
+  let distinct = workloads.length()
+  if distinct < 64 {
+    let entries : Array[(UInt32, Int32)] = []
+    for mask, workload in workloads {
+      entries.push((mask, workload.duration))
+    }
+    return { entries, ends_by_count: [], }
+  }
+  // Entry ranges are ordered by cardinality. A query only needs the
+  // prefix whose masks have at most as many workers as the query mask.
+  let ends_by_count = Array::make(worker_count + 1, 0)
+  for mask in workloads.keys() {
+    ends_by_count[mask.popcnt()] += 1
+  }
+  for count in 1..<=worker_count {
+    ends_by_count[count] += ends_by_count[count - 1]
+  }
+  let cursors = ends_by_count.copy()
+  let entries = Array::make(distinct, (0U, 0))
+  for mask, workload in workloads {
+    let count = mask.popcnt()
+    cursors[count] -= 1
+    entries[cursors[count]] = (mask, workload.duration)
+  }
+  { entries, ends_by_count, }
+}
+
+///|
 fn work_bound(
   mask : UInt32,
-  sparse : Array[(UInt32, Int32)],
+  sparse : SparseWork,
   totals : Array[Int32]?,
   workloads : Map[UInt32, PoolWork],
 ) -> Int32 {
   let count = mask.popcnt()
   let work = if totals is Some(dense) {
     dense[mask.reinterpret_as_int()]
-  } else if count <= 5 && (1 << count) * 4 <= sparse.length() {
+  } else if count <= 5 && (1 << count) * 4 <= sparse.entries.length() {
     // Keep hash lookups to at most 31 per query. A contiguous scan is
     // less expensive when there are few sparse entries or more workers.
     let mut sum = 0
@@ -154,8 +192,15 @@ fn work_bound(
     }
     sum
   } else {
-    let mut sum = 0
-    for entry in sparse {
+    let (end, exact) = if sparse.ends_by_count.is_empty() {
+      (sparse.entries.length(), 0)
+    } else {
+      let exact = workloads.get(mask).map(workload => workload.duration)
+      // An equal-size subset can only be the mask itself.
+      (sparse.ends_by_count[count - 1], exact.unwrap_or(0))
+    }
+    let mut sum = exact
+    for entry in sparse.entries[0:end] {
       let (candidate, duration) = entry
       if (candidate & mask) == candidate {
         sum += duration
@@ -250,12 +295,10 @@ fn eligibility_bound(
     lower = lower.max(per_runner * option.batch.estimate)
   }
   let totals = dense_workloads(workloads, worker_count)
-  // Sparse queries repeatedly scan the same mask/duration pairs.
-  let sparse : Array[(UInt32, Int32)] = []
-  if totals is None {
-    for mask in workloads.keys() {
-      sparse.push((mask, workloads[mask].duration))
-    }
+  let sparse = if totals is None {
+    sparse_workloads(workloads, worker_count)
+  } else {
+    { entries: [], ends_by_count: [], }
   }
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []

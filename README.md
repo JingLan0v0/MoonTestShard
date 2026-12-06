@@ -55,7 +55,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 在常规调整结束后，若仍有一台运行机独占最高负载且计划耗时高于下界，调度器会检查最多 2048 对任务组，尝试让接收方转出自己的一个任务组，再接收最忙运行机转出的任务组。两次转移均须符合运行机标签，且只有预计完工时间缩短才采用。
 
-当运行机数量至多为 12 且不同的可用运行机组合足够多时，调度器预先汇总各子集需承担的工时，以减少下界计算中的重复扫描。其他清单只遍历已有的运行机组合，并复用每组预先汇总的工时来计算同一个下界。
+当运行机数量至多为 12 且不同的可用运行机组合足够多时，调度器预先汇总各子集需承担的工时，以减少下界计算中的重复扫描。其他清单复用已汇总的运行机组合工时。组合较多时，扫描可以跳过运行机数量超过查询集合的组合。
 
 两台运行机的方案超过明确给定的预算时，若预算达到下界，调度器在搜索前扣除固定分配的任务工时。其余任务组只能按整组分配，所以分给其中一台运行机的总工时必须是这些任务组工时的最大公约数的倍数。预算允许的范围内若无这样的倍数，调度器直接保留已有分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。搜索找到可行方案即停止。首轮达到计算量上限且有 17 至 28 个可调配任务组时，再将这些组分成两半，每半最多枚举 16,384 个工时组合。有合适的两半组合就重新分配，否则保留先前的方案。超过 28 个可调配任务组时，首轮用尽额度后保留先前的方案。
 
@@ -67,9 +67,9 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 ## Mooncakes 安装
 
-在使用方项目执行 `moon add JingLan0v0/testshard@0.1.33`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
+在使用方项目执行 `moon add JingLan0v0/testshard@0.1.34`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
 
-[Mooncakes 0.1.33](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.33) · [发布与验证记录](docs/acceptance.md)
+[Mooncakes 0.1.34](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.34) · [发布与验证记录](docs/acceptance.md)
 
 ## GitHub Actions 实例
 
