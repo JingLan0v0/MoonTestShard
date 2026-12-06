@@ -333,6 +333,43 @@ for (const [report, error] of historyErrors) {
 console.log('Timing replay retained missing estimates, carried effective estimates into audit and rejected',
   historyErrors.length, 'invalid reports.');
 
+for (const token of ['120.000000000000001', '1e-999', '-1e-999', '9007199254740991.4']) {
+  const elapsed_ms = JSON.rawJSON(token);
+  const rejectedAudit = audit(withElapsed(elapsed_ms));
+  assert.equal(rejectedAudit.status, 1, rejectedAudit.stdout + rejectedAudit.stderr);
+  assert.equal(rejectedAudit.stdout, '');
+  assert.equal(rejectedAudit.report, undefined);
+  assert.match(rejectedAudit.stderr, /invalid elapsed time for build-release/);
+  const rejectedPlan = planWith({ checks: [{ ...entry, elapsed_ms }] });
+  assert.equal(rejectedPlan.status, 1, rejectedPlan.stdout + rejectedPlan.stderr);
+  assert.equal(rejectedPlan.stdout, '');
+  assert.match(rejectedPlan.stderr, /invalid measured time for build-release/);
+}
+
+const invalidEstimate = planWith({ checks: [{ ...entry, estimated_ms: JSON.rawJSON('6000.00000000000001') }] });
+assert.equal(invalidEstimate.status, 1, invalidEstimate.stdout + invalidEstimate.stderr);
+assert.equal(invalidEstimate.stdout, '');
+assert.match(invalidEstimate.stderr, /invalid previous estimate for build-release/);
+
+const largeExponent = '9'.repeat(25);
+for (const [token, expected] of [
+  ['120.00', 120], ['1.20e+2', 120], ['12000e-2', 120],
+  ['-0.000e+' + largeExponent, 0], ['0.0e-' + largeExponent, 0],
+  ['9007199254740991.00', Number.MAX_SAFE_INTEGER],
+]) {
+  const elapsed_ms = JSON.rawJSON(token);
+  const acceptedAudit = audit(withElapsed(elapsed_ms));
+  assert.equal(acceptedAudit.status, 0, acceptedAudit.stderr);
+  assert.equal(acceptedAudit.report.checks[0].elapsed_ms, expected);
+  const acceptedPlan = planWith({
+    checks: [{ ...entry, elapsed_ms, estimated_ms: JSON.rawJSON('60e2'), metadata: { sampling_rate: 0.5 } }],
+  });
+  assert.equal(acceptedPlan.status, 0, acceptedPlan.stderr);
+  assert.equal(JSON.parse(acceptedPlan.stdout).include[0].estimates_ms[0],
+    Math.min(1000000, Math.max(1, expected)));
+}
+console.log('Timing JSON kept exact integer spellings and rejected rounded fractions in receipts and history.');
+
 const [build, consume, debug] = historical;
 const reports = [
   { checks: [{ ...build, elapsed_ms: 118 }, { ...consume, elapsed_ms: 0 }, { ...debug, elapsed_ms: 24 }] },

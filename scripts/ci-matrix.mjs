@@ -69,6 +69,24 @@ function isMeasurement(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
+function sourceIsInteger(source) {
+  const [, whole, fraction = '', exponent = '0'] =
+    /^-?([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$/.exec(source);
+  const digits = whole + fraction;
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === '0') end--;
+  // The exponent must move the decimal point past the last nonzero digit.
+  return end === 0 || Number(exponent) >= end - whole.length;
+}
+
+function readTimingJson(file) {
+  return JSON.parse(readFileSync(file, 'utf8'), (key, value, context) => {
+    if ((key === 'elapsed_ms' || key === 'estimated_ms') && Number.isSafeInteger(value) &&
+        !sourceIsInteger(context.source)) return NaN;
+    return value;
+  });
+}
+
 function estimatesByCheck(input) {
   return new Map(input.jobs.map(job => [job.id, job.duration_ms ?? input.default_duration_ms ?? 1000]));
 }
@@ -112,7 +130,7 @@ function applyHistory(input, historyFiles) {
   const samples = new Map(input.jobs.map(job => [job.id, []]));
   for (const file of historyFiles) {
     try {
-      addMeasurements(JSON.parse(readFileSync(file, 'utf8')), jobs, workers, samples);
+      addMeasurements(readTimingJson(file), jobs, workers, samples);
     } catch (error) {
       throw new Error('Invalid timing report ' + file + '. ' + error.message, { cause: error });
     }
@@ -233,7 +251,7 @@ function audit(plan, folder) {
     const filename = worker + '.json';
     assert.ok(files.length === 1 && files[0].isFile() && files[0].name === filename,
       'invalid receipt file layout: ' + worker);
-    const receipt = JSON.parse(readFileSync(path.join(directory, filename), 'utf8'));
+    const receipt = readTimingJson(path.join(directory, filename));
     assert.equal(receipt?.worker, worker, 'receipt worker mismatch');
     assert.deepEqual(receipt.completed, expected.get(worker), 'completed checks differ for ' + worker);
     assert.ok(Array.isArray(receipt.timings), 'missing check timings for ' + worker);
