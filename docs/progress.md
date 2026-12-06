@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.16
+
+Published on 2026-12-06. The entire old and new plan reports were byte-identical for a dense workload with 1,023 worker eligibility masks and 10 workers, including a lower bound of 934 ms and an estimated makespan of 1,200 ms. Reversed input and the default CI matrix reproduced prior results. Local planner-only Release medians were 6.95 ms on 0.1.15 and 2.19 ms on 0.1.16 over 15 interleaved batches of 10 runs per version. Measurement excluded Node startup and JSON parsing. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47603868578) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.15
 
 Published on 2026-12-06. In the same fixture, two runners tied at an estimated 16 ms. Relocating one batch from each reduced the planned makespan to 14 ms and met the 14 ms budget. Exhaustive assignment confirmed 14 ms was optimal for this fixture. The plan kept runner eligibility and co-location, and the default matrix reproduced 0.1.14. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47603173978) ran and audited three shards and produced the verified timing report.
