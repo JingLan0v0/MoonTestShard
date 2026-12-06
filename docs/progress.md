@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.41
+
+Published on 2026-12-06. The planner skips receiver combinations that cannot improve tied worker peaks. A local Release comparison reused one parsed request with 32 workers and 1,022 jobs. The median changed from 2.204 to 1.881 ms after 80 warmups and across 25 alternating batches of 50 plans. Assignments, bounds, peak load and default matrix matched 0.1.40. Both relocation examples and 84 generated controls matched as well. History and receipt readers now reject fractional tokens that JavaScript rounds to safe integers. The CLI verified both readers and accepted exactly integral decimal and exponent forms. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47629194173) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.40
 
 Published on 2026-12-06. The timing-history adapter passes measured estimates separately from the original manifest. Six cases that 0.1.39 accepted during history replay are now rejected in both planning paths, including duplicate keys, escaped duplicates, decimal and exponent spellings, zero and an out-of-range duration. Default and valid-history matrices are byte-identical to 0.1.39. A measured null retains its established meaning and uses the estimate. Missing durations retain the existing estimation behavior. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47625069002) ran and audited three shards and produced the verified timing report.

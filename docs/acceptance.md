@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.41 publication on 2026-12-06
+
+The release source was `02d519a9904dd65a34d624770b51b9f66ea58a84`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47629194194)
+passed on Windows and Ubuntu. All 48 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The planner skips receiver combinations that cannot improve tied worker peaks. A local Release comparison reused one parsed request with 32 workers and 1,022 jobs. The median changed from 2.204 to 1.881 ms after 80 warmups and across 25 alternating batches of 50 plans. Assignments, bounds, peak load and default matrix matched 0.1.40. Both relocation examples and 84 generated controls matched as well. History and receipt readers now reject fractional tokens that JavaScript rounds to safe integers. The CLI verified both readers and accepted exactly integral decimal and exponent forms. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47629194173) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.41) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.41.zip)
+matched the publisher archive and registry SHA-256 `09cee62a06b3636e7de490081772e587b533bf7b3d773ccc56385546b0d8a6c6`.
+Registry publication timestamp: 2026-12-06T08:42:59.640442+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the tied peak and exact runner assignments, plus the 18 ms split relocation and co-location constraint.
+
 ## Mooncakes 0.1.40 publication on 2026-12-06
 
 The release source was `77f03eef818bd1dc06d96c7fcf31591b584ef6d5`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47625068982)
