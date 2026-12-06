@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.21
+
+Published on 2026-12-06. The exact same 16-runner, 1,024-task request produced byte-identical CLI output on 0.1.20 and 0.1.21, including a 934 ms bound and a 1,200 ms estimated makespan. Local Release planner medians were 8.52 ms and 5.03 ms across 15 interleaved batches of ten plans, excluding JSON parsing and Node startup. Input reversal and the default matrix were also verified. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47607304422) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.20
 
 Published on 2026-12-06. On the same four-runner fixture, the 0.1.19 plan stalled at 21 ms. Version 0.1.20 moved one batch from each of the two tied runners to separate eligible destinations, reaching the 18 ms budget. Independent exhaustive assignment confirmed 18 ms was optimal for this fixture. Runner requirements and co-location were checked, and the default matrix matched 0.1.19. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47606477791) ran and audited three shards and produced the verified timing report.
