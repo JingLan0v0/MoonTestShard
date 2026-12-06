@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.27
+
+Published on 2026-12-06. Against 0.1.26 on a local Release run for 1,024 jobs and 32 workers, planner medians were 0.492 to 0.380 ms for single-label jobs and 0.535 to 0.449 ms for unlabeled jobs. Each run used 30 warmups and 21 interleaved batches of 25 plans, excluding startup and JSON handling. All tested reports and matrices matched byte for byte, including reversed inputs. Direct planner results for ten valid, boundary, and invalid label inputs matched the previous version. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47613231247) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.26
 
 Published on 2026-12-06. Local Release planning median on a 32-runner, 1,024-job fixture with five recurring eligibility sets was 0.591 ms before and 0.527 ms after. This comparison excluded process startup and JSON parsing and used 15 interleaved batches of ten plans. The repeated-mask and distinct-mask reports, reversed inputs and default CI matrix all matched 0.1.25 byte for byte. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47612454160) ran and audited three shards and produced the verified timing report.

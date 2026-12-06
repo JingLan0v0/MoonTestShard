@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.27 publication on 2026-12-06
+
+The release source was `983b90a0abcc726e991577660ab7504a5887d305`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47613231242)
+passed on Windows and Ubuntu. All 42 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+Against 0.1.26 on a local Release run for 1,024 jobs and 32 workers, planner medians were 0.492 to 0.380 ms for single-label jobs and 0.535 to 0.449 ms for unlabeled jobs. Each run used 30 warmups and 21 interleaved batches of 25 plans, excluding startup and JSON handling. All tested reports and matrices matched byte for byte, including reversed inputs. Direct planner results for ten valid, boundary, and invalid label inputs matched the previous version. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47613231247) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.27) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.27.zip)
+matched the publisher archive and registry SHA-256 `8d95319b7301254b516180f7df7c2cde970838a218af56789d99445ca25ff403`.
+Registry publication timestamp: 2026-12-06T05:29:38.909549+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer verified a single-label worker, an unlabeled job, the budget result, and an invalid singleton diagnostic.
+
 ## Mooncakes 0.1.26 publication on 2026-12-06
 
 The release source was `18b0db77d46366a275cb6d65c6eb714f3f5e3069`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47612454156)
