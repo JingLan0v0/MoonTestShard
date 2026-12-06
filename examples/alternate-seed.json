@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "linux-a", "labels": ["linux", "native"] },
+    { "id": "linux-b", "labels": ["linux", "browser"] },
+    { "id": "windows-a", "labels": ["windows"] }
+  ],
+  "jobs": [
+    { "id": "native-test", "duration_ms": 15, "requires": ["native"] },
+    { "id": "browser-test", "duration_ms": 21, "requires": ["browser"] },
+    { "id": "shell-test", "duration_ms": 6, "requires": ["linux"] },
+    { "id": "format-check", "duration_ms": 7, "group": "style" },
+    { "id": "lint-check", "duration_ms": 6, "group": "style" },
+    { "id": "integration", "duration_ms": 20 }
+  ],
+  "budget_ms": 28
+}

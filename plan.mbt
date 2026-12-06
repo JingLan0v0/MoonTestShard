@@ -334,7 +334,7 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     .max((total + workers.length() - 1) / workers.length())
     .max(eligibility_bound(options, workers.length()))
   let first = assign(options, workers.length())
-  let schedule = if first.makespan > lower &&
+  let (preferred, alternate) = if first.makespan > lower &&
     options.length() > 1 &&
     options[0].eligible.length() !=
     options[options.length() - 1].eligible.length() {
@@ -349,14 +349,25 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     })
     let alternative = assign(duration_first, workers.length())
     if alternative.makespan < first.makespan {
-      alternative
+      (alternative, Some(first))
     } else {
-      first
+      (first, Some(alternative))
     }
   } else {
-    first
+    (first, None)
   }
-  improve(schedule, lower)
+  // The shorter greedy result may stop at a worse local optimum.
+  improve(preferred, lower)
+  let schedule = if preferred.makespan > lower && alternate is Some(other) {
+    improve(other, lower)
+    if other.makespan < preferred.makespan {
+      other
+    } else {
+      preferred
+    }
+  } else {
+    preferred
+  }
   let makespan = schedule.makespan
   {
     shards: make_shards(schedule, workers),
