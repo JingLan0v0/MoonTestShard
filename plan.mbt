@@ -293,7 +293,25 @@ fn pool_bounds(
 fn eligibility_bound(
   options : Array[Placement],
   worker_count : Int32,
+  total : Int32,
 ) -> (Int32, Int32) {
+  if options.is_empty() || worker_count == 1 {
+    return (total, 0)
+  }
+  // Placements are ordered by increasing eligible worker count. If the
+  // first fits every worker, all batches share the same unrestricted mask.
+  if options[0].eligible.length() == worker_count {
+    let mut lower = (total + worker_count - 1) / worker_count
+    let ranks = (options.length() + worker_count - 1) / worker_count
+    // Within a rank the longest batch comes first. The global granularity
+    // already rounds this full fleet's bound in the final report.
+    for rank in 0..<ranks {
+      lower = lower.max(
+        (rank + 1) * options[rank * worker_count].batch.estimate,
+      )
+    }
+    return (lower, 0)
+  }
   let workloads : Map[UInt32, PoolWork] = Map([])
   let mut lower = 0
   for option in options {
@@ -419,6 +437,47 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
     loads[best] += option.batch.estimate
     makespan = makespan.max(loads[best])
     worker_of.push(best)
+  }
+  { options, worker_of, loads, makespan, }
+}
+
+///|
+fn assign_homogeneous(
+  options : Array[Placement],
+  worker_count : Int32,
+) -> Schedule {
+  let worker_of : Array[Int32] = []
+  let loads = Array::make(worker_count, 0)
+  // Leaves represent runners. Each internal node stores the lightest
+  // runner in its subtree, with runner index breaking equal loads.
+  let tree = FixedArray::make(worker_count * 2, 0)
+  fn winner(left : Int32, right : Int32) -> Int32 {
+    let left_load = loads[left]
+    let right_load = loads[right]
+    if left_load < right_load || (left_load == right_load && left < right) {
+      left
+    } else {
+      right
+    }
+  }
+  for worker in 0..<worker_count {
+    tree[worker_count + worker] = worker
+  }
+  for offset in 1..<worker_count {
+    let parent = worker_count - offset
+    tree[parent] = tree[parent * 2].min(tree[parent * 2 + 1])
+  }
+  let mut makespan = 0
+  for option in options {
+    let worker = tree[1]
+    loads[worker] += option.batch.estimate
+    makespan = makespan.max(loads[worker])
+    worker_of.push(worker)
+    let mut parent = (worker_count + worker) / 2
+    while parent > 0 {
+      tree[parent] = winner(tree[parent * 2], tree[parent * 2 + 1])
+      parent /= 2
+    }
   }
   { options, worker_of, loads, makespan, }
 }
@@ -1133,11 +1192,18 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   let (eligibility_lower, rounded_pools) = eligibility_bound(
     options,
     workers.length(),
+    total,
   )
   let lower = largest
     .max((total + workers.length() - 1) / workers.length())
     .max(eligibility_lower)
-  let first = assign(options, workers.length())
+  let first = if workers.length() >= 16 &&
+    options.length() >= 128 &&
+    options[0].eligible.length() == workers.length() {
+    assign_homogeneous(options, workers.length())
+  } else {
+    assign(options, workers.length())
+  }
   let (preferred, alternate) = if first.makespan > lower &&
     options.length() > 1 &&
     options[0].eligible.length() !=

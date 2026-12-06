@@ -63,6 +63,8 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 两台运行机的方案超过明确给定的预算时，若预算达到下界，调度器在搜索前扣除固定分配的任务工时。其余任务组只能按整组分配，所以分给其中一台运行机的总工时必须是这些任务组工时的最大公约数的倍数。预算允许的范围内若无这样的倍数，调度器直接保留已有分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。调度器用可调配任务组工时的最大公约数缩小索引范围。范围可用至多 65,536 个位置表示时，按工时的整倍数直接索引已找到的组合。搜索找到可行方案即停止。首轮达到计算量上限且有 17 至 28 个可调配任务组时，再将这些组分成两半，每半最多枚举 16,384 个工时组合。有合适的两半组合就重新分配，否则保留先前的方案。超过 28 个可调配任务组时，首轮用尽额度后保留先前的方案。
 
+当所有任务组都能交给任意运行机时，调度器直接从已排序工时计算下界。工作量较大的同类运行机清单用一个小型选择树追踪最轻的运行机，工时相同仍按运行机顺序选择。
+
 同一份清单中，如果多个任务组符合完全相同的运行机条件，调度器复用可用运行机列表，并保持按运行机 ID 决定平局的顺序。空标签列表和单标签列表可直接校验，无需创建用于检测重复标签的表。
 
 ## 本地验证
@@ -71,9 +73,9 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 ## Mooncakes 安装
 
-在使用方项目执行 `moon add JingLan0v0/testshard@0.1.41`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
+在使用方项目执行 `moon add JingLan0v0/testshard@0.1.42`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
 
-[Mooncakes 0.1.41](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.41) · [发布与验证记录](docs/acceptance.md)
+[Mooncakes 0.1.42](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.42) · [发布与验证记录](docs/acceptance.md)
 
 ## GitHub Actions 实例
 
