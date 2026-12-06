@@ -26,7 +26,7 @@ const linux = correct[0];
 const rest = correct.slice(1);
 
 function audit(receipts, plan = matrix, result = 'success', options = {}) {
-  const { previousReport, output = 'shard-timings.json', linkReceipts = false } = options;
+  const { previousReport, output = 'shard-timings.json', linkReceipts = false, encodeReceipt = JSON.stringify } = options;
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-audit-'));
   try {
@@ -41,7 +41,7 @@ function audit(receipts, plan = matrix, result = 'success', options = {}) {
       const slot = receipt.slot ?? receipt.worker;
       const artifact = path.join(artifacts, 'shard-' + slot);
       mkdirSync(artifact);
-      writeFileSync(path.join(artifact, slot + '.json'), JSON.stringify(receipt));
+      writeFileSync(path.join(artifact, slot + '.json'), encodeReceipt(receipt));
     }
     const processResult = spawnSync(process.execPath, [cli, 'audit'], {
       encoding: 'utf8',
@@ -195,6 +195,15 @@ assert.equal(aliased.stdout, '');
 assert.equal(aliased.report, undefined);
 console.log('Audit refused an absent output below an alias to the receipt directory.');
 
+function withUtf8Bom(json) {
+  return Buffer.from('\uFEFF' + json);
+}
+
+function withMalformedUtf8(value) {
+  const json = JSON.stringify(value);
+  return Buffer.concat([Buffer.from('{"metadata":"'), Buffer.from([0xff]), Buffer.from('",' + json.slice(1))]);
+}
+
 function verifyOriginalManifestWithHistory() {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-strict-manifest-'));
@@ -229,6 +238,9 @@ function verifyOriginalManifestWithHistory() {
     }
     const normal = planWithSource(original, true);
     assert.equal(normal.status, 0, normal.stderr);
+    const bomManifest = planWithSource(withUtf8Bom(original), true);
+    assert.equal(bomManifest.status, 0, bomManifest.stderr);
+    assert.equal(bomManifest.stdout, normal.stdout);
     for (const [text, error] of [
       [original.replace('"workers": [', '"workers": [], "workers": ['), /invalid JSON text/],
       [original.replace('"duration_ms": 6000,', '"duration_ms": 5999, "duration_ms": 6000,'), /invalid JSON text/],
@@ -268,9 +280,10 @@ function planWith(...reports) {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-history-'));
   try {
-    const reportFiles = reports.map((report, i) => {
+    const inputs = reports.map(report => Buffer.isBuffer(report) ? report : Buffer.from(JSON.stringify(report)));
+    const reportFiles = inputs.map((input, i) => {
       const file = path.join(folder, 'shard-timings-' + i + '.json');
-      writeFileSync(file, JSON.stringify(report));
+      writeFileSync(file, input);
       return file;
     });
     const result = spawnSync(process.execPath, [cli, 'plan', ...reportFiles], {
@@ -280,7 +293,7 @@ function planWith(...reports) {
     });
     assert.ifError(result.error);
     for (const [i, file] of reportFiles.entries()) {
-      assert.equal(readFileSync(file, 'utf8'), JSON.stringify(reports[i]));
+      assert.deepEqual(readFileSync(file), inputs[i]);
     }
     return result;
   } finally {
@@ -293,6 +306,26 @@ const historical = success.report.checks;
 const complete = planWith(success.report);
 assert.equal(complete.status, 0, complete.stderr);
 assert.deepEqual(JSON.parse(complete.stdout).include.map(row => row.estimates_ms), [[120, 121], [120], [120]]);
+
+const bomReplay = planWith(withUtf8Bom(JSON.stringify(success.report)));
+assert.equal(bomReplay.status, 0, bomReplay.stderr);
+assert.equal(bomReplay.stdout, complete.stdout);
+const bomAudit = audit(correct, matrix, 'success', { encodeReceipt: value => withUtf8Bom(JSON.stringify(value)) });
+assert.equal(bomAudit.status, 0, bomAudit.stderr);
+assert.deepEqual(bomAudit.report, success.report);
+
+const malformedHistory = planWith(withMalformedUtf8(success.report));
+assert.equal(malformedHistory.status, 1, malformedHistory.stderr);
+assert.equal(malformedHistory.stdout, '');
+assert.match(malformedHistory.stderr, /Invalid timing report .*not valid for encoding utf-8/);
+const malformedReceipt = audit(correct, matrix, 'success', {
+  encodeReceipt: withMalformedUtf8, previousReport: success.report,
+});
+assert.equal(malformedReceipt.status, 1, malformedReceipt.stderr);
+assert.equal(malformedReceipt.stdout, '');
+assert.equal(malformedReceipt.report, undefined);
+assert.match(malformedReceipt.stderr, /not valid for encoding utf-8/);
+console.log('CI files accepted a UTF-8 BOM and rejected malformed UTF-8 in history and receipts.');
 
 const partial = planWith({ checks: [{ ...historical[0], elapsed_ms: 0 }, { ...historical[2], elapsed_ms: 237 }] });
 assert.equal(partial.status, 0, partial.stderr);

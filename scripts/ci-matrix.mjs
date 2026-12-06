@@ -79,8 +79,13 @@ function sourceIsInteger(source) {
   return end === 0 || Number(exponent) >= end - whole.length;
 }
 
+function readUtf8Json(file, reviver) {
+  const source = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
+  return JSON.parse(source, reviver);
+}
+
 function readTimingJson(file) {
-  return JSON.parse(readFileSync(file, 'utf8'), (key, value, context) => {
+  return readUtf8Json(file, (key, value, context) => {
     if ((key === 'elapsed_ms' || key === 'estimated_ms') && Number.isSafeInteger(value) &&
         !sourceIsInteger(context.source)) return NaN;
     return value;
@@ -180,7 +185,7 @@ function expectedShards(plan, input) {
 
 function matrix(historyFiles) {
   assert.ok(historyFiles.length <= maxHistoryReports, 'at most ' + maxHistoryReports + ' timing reports are allowed');
-  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const input = readUtf8Json(manifest);
   const timing = historyFiles.length === 0 ? undefined : applyHistory(input, historyFiles);
   build();
   const output = timing === undefined
@@ -213,7 +218,7 @@ function shardReceipt(worker, output = receiptsDir) {
 function execute(worker, jobs, output = receiptsDir) {
   const receipt = shardReceipt(worker, output);
   assert.ok(Array.isArray(jobs) && jobs.length > 0 && new Set(jobs).size === jobs.length);
-  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const input = readUtf8Json(manifest);
   const workerSpec = input.workers.find(spec => spec.id === worker);
   for (const check of jobs) {
     const job = input.jobs.find(spec => spec.id === check);
@@ -234,7 +239,7 @@ function execute(worker, jobs, output = receiptsDir) {
 }
 
 function audit(plan, folder) {
-  const input = JSON.parse(readFileSync(manifest, 'utf8'));
+  const input = readUtf8Json(manifest);
   const expected = expectedShards(plan, input);
   const directories = readdirSync(folder, { withFileTypes: true });
   const names = new Set(directories.map(entry => entry.name));
