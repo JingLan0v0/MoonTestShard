@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.28 publication on 2026-12-06
+
+The release source was `999d6396606e51b1a35e17302142417ea7a21bd2`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614125687)
+passed on Windows and Ubuntu. All 43 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+In the co-located integration example, the whole-batch duration granularity increased the lower bound from 150 to 180 seconds, proving that the 150-second budget was infeasible. An independent enumeration also found a 180-second optimum. The assignments and makespan matched 0.1.27, and the default CI matrix was byte-identical. Independent exhaustive checks covered 64 additional inputs with 21 tighter lower bounds, all sound and with matching assignments. The 1,024-job maximum total passed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614125720) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.28) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.28.zip)
+matched the publisher archive and registry SHA-256 `1d43a21042eb3c7f20f52ac5acb20c5f0a1ab18e1e6fc02691d60b2a4cc8e950`.
+Registry publication timestamp: 2026-12-06T05:40:49.149039+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer checked the co-location assignment, tightened lower bound, and budget verdict.
+
 ## Mooncakes 0.1.27 publication on 2026-12-06
 
 The release source was `983b90a0abcc726e991577660ab7504a5887d305`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47613231242)

@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.28
+
+Published on 2026-12-06. In the co-located integration example, the whole-batch duration granularity increased the lower bound from 150 to 180 seconds, proving that the 150-second budget was infeasible. An independent enumeration also found a 180-second optimum. The assignments and makespan matched 0.1.27, and the default CI matrix was byte-identical. Independent exhaustive checks covered 64 additional inputs with 21 tighter lower bounds, all sound and with matching assignments. The 1,024-job maximum total passed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47614125720) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.27
 
 Published on 2026-12-06. Against 0.1.26 on a local Release run for 1,024 jobs and 32 workers, planner medians were 0.492 to 0.380 ms for single-label jobs and 0.535 to 0.449 ms for unlabeled jobs. Each run used 30 warmups and 21 interleaved batches of 25 plans, excluding startup and JSON handling. All tested reports and matrices matched byte for byte, including reversed inputs. Direct planner results for ten valid, boundary, and invalid label inputs matched the previous version. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47613231247) ran and audited three shards and produced the verified timing report.
