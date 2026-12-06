@@ -133,9 +133,13 @@ function applyHistory(input, historyFiles) {
   const jobs = new Map(input.jobs.map(job => [job.id, job]));
   const workers = new Map(input.workers.map(worker => [worker.id, worker]));
   const samples = new Map(input.jobs.map(job => [job.id, []]));
+  const reportPaths = new Set();
   for (const file of historyFiles) {
     try {
-      addMeasurements(readTimingJson(file), jobs, workers, samples);
+      const source = realpathSync.native(file);
+      assert.ok(!reportPaths.has(source), 'duplicate timing report file');
+      reportPaths.add(source);
+      addMeasurements(readTimingJson(source), jobs, workers, samples);
     } catch (error) {
       throw new Error('Invalid timing report ' + file + '. ' + error.message, { cause: error });
     }

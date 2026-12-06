@@ -276,6 +276,16 @@ function verifyOriginalManifestWithHistory() {
 verifyOriginalManifestWithHistory();
 console.log('History replay validated original JSON and retained measured null and omitted durations.');
 
+function planFromFiles(reportFiles) {
+  const result = spawnSync(process.execPath, [cli, 'plan', ...reportFiles], {
+    encoding: 'utf8',
+    timeout: 15000,
+    env: { ...process.env, GITHUB_OUTPUT: '' },
+  });
+  assert.ifError(result.error);
+  return result;
+}
+
 function planWith(...reports) {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-history-'));
@@ -286,12 +296,7 @@ function planWith(...reports) {
       writeFileSync(file, input);
       return file;
     });
-    const result = spawnSync(process.execPath, [cli, 'plan', ...reportFiles], {
-      encoding: 'utf8',
-      timeout: 15000,
-      env: { ...process.env, GITHUB_OUTPUT: '' },
-    });
-    assert.ifError(result.error);
+    const result = planFromFiles(reportFiles);
     for (const [i, file] of reportFiles.entries()) {
       assert.deepEqual(readFileSync(file), inputs[i]);
     }
@@ -414,6 +419,47 @@ for (const [token, expected] of [
     Math.min(1000000, Math.max(1, expected)));
 }
 console.log('Timing JSON kept exact integer spellings and rejected rounded fractions in receipts and history.');
+
+function verifyDuplicateHistoryFiles() {
+  const base = realpathSync(tmpdir());
+  const folder = mkdtempSync(path.join(base, 'moonbit-shard-duplicate-history-'));
+  try {
+    const reports = path.join(folder, 'reports');
+    const alias = path.join(folder, 'reports-link');
+    const first = path.join(reports, 'first.json');
+    const second = path.join(reports, 'second.json');
+    const third = path.join(reports, 'third.json');
+    mkdirSync(reports);
+    symlinkSync(reports, alias, process.platform === 'win32' ? 'junction' : 'dir');
+    writeFileSync(first, JSON.stringify({ checks: [{ ...entry, elapsed_ms: 100 }] }));
+    writeFileSync(second, JSON.stringify({ checks: [{ ...entry, elapsed_ms: 900 }] }));
+    copyFileSync(first, third);
+    const unique = planFromFiles([first, second]);
+    assert.equal(unique.status, 0, unique.stderr);
+    assert.equal(JSON.parse(unique.stdout).include[0].estimates_ms[0], 500);
+
+    const sameContent = planFromFiles([first, second, third]);
+    assert.equal(sameContent.status, 0, sameContent.stderr);
+    assert.equal(JSON.parse(sameContent.stdout).include[0].estimates_ms[0], 100);
+
+    for (const duplicate of [
+      first,
+      [folder, 'reports', '..', 'reports', 'first.json'].join(path.sep),
+      path.join(alias, 'first.json'),
+    ]) {
+      const rejected = planFromFiles([first, second, duplicate]);
+      assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+      assert.equal(rejected.stdout, '');
+      assert.match(rejected.stderr, /Invalid timing report .*duplicate timing report file/);
+    }
+  } finally {
+    assert.equal(path.dirname(realpathSync(folder)), base);
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+verifyDuplicateHistoryFiles();
+console.log('History replay rejected repeated report paths and accepted distinct reports with equal contents.');
 
 const [build, consume, debug] = historical;
 const reports = [
