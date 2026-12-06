@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.42 publication on 2026-12-06
+
+The release source was `36ce98c1772fa58f57bdad887b1badf587473298`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47630405103)
+passed on Windows and Ubuntu. All 48 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+For fully interchangeable runners the planner avoids building eligibility subset tables and uses a fixed winner tree for least-load selection on larger fleets. The local Release median for 1,024 varied jobs across 32 runners was 0.791 to 0.667 ms. The 16-runner control was 0.816 to 0.737 ms. Both reused parsed requests and used 80 warmups and 25 alternating batches of 50 plans. Exact reports matched the old release, including 17-runner, one-block indivisibility, 24 generated homogeneous and 84 mixed controls. The audit now resolves existing parent paths before accepting a missing output path. The independent Windows reproduction verified that a directory alias cannot add a report to the receipt directory. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47630405150) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.42) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.42.zip)
+matched the publisher archive and registry SHA-256 `c35a3ba03cae63b6d289b025c3eccb1e112fea7a035a6bbf7ecee5d296425cfd`.
+Registry publication timestamp: 2026-12-06T08:57:07.060145+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the full-fleet makespan and lower bound, deterministic equal-load placement with 17 runners, and the indivisibility lower bound.
+
 ## Mooncakes 0.1.41 publication on 2026-12-06
 
 The release source was `02d519a9904dd65a34d624770b51b9f66ea58a84`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47629194194)
