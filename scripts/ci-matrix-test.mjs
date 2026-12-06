@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +26,15 @@ const linux = correct[0];
 const rest = correct.slice(1);
 
 function audit(receipts, plan = matrix, result = 'success', options = {}) {
-  const { previousReport, output = 'shard-timings.json' } = options;
+  const { previousReport, output = 'shard-timings.json', linkReceipts = false } = options;
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-audit-'));
   try {
     const artifacts = path.join(folder, 'receipts');
     mkdirSync(artifacts);
+    if (linkReceipts) {
+      symlinkSync(artifacts, path.join(folder, 'receipt-link'), process.platform === 'win32' ? 'junction' : 'dir');
+    }
     const reportFile = path.join(folder, output);
     if (previousReport) writeFileSync(reportFile, JSON.stringify(previousReport));
     for (const receipt of receipts) {
@@ -182,6 +185,15 @@ assert.equal(overlapping.status, 1, overlapping.stdout + overlapping.stderr);
 assert.match(overlapping.stderr, /timing output overlaps receipt inputs/);
 assert.deepEqual(overlapping.report, linux);
 console.log('Audit created missing output parents and refused to overwrite a receipt.');
+
+const aliased = audit(correct, matrix, 'success', {
+  output: 'receipt-link/new-dir/shard-timings.json', linkReceipts: true,
+});
+assert.equal(aliased.status, 1, aliased.stdout + aliased.stderr);
+assert.match(aliased.stderr, /timing output overlaps receipt inputs/);
+assert.equal(aliased.stdout, '');
+assert.equal(aliased.report, undefined);
+console.log('Audit refused an absent output below an alias to the receipt directory.');
 
 function verifyOriginalManifestWithHistory() {
   const base = realpathSync(tmpdir());

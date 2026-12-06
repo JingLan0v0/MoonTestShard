@@ -273,8 +273,15 @@ function audit(plan, folder) {
   };
 }
 
+function location(name) {
+  if (existsSync(name)) return realpathSync.native(name);
+  // An absent report may still sit below an existing directory alias.
+  const parent = path.dirname(name);
+  if (parent === name) return path.resolve(name);
+  return path.join(location(parent), path.basename(name));
+}
+
 function auditOutput(file, receipts) {
-  const location = name => existsSync(name) ? realpathSync(name) : path.resolve(name);
   const output = location(file);
   assert.notEqual(path.relative(location(manifest), output), '', 'timing output overlaps the manifest');
   if (receipts) {
