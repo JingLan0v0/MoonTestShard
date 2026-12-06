@@ -1,0 +1,15 @@
+{
+  "workers": [
+    { "id": "gpu-a", "labels": ["gpu"] },
+    { "id": "gpu-b", "labels": ["gpu"] },
+    { "id": "cpu-c", "labels": ["cpu"] }
+  ],
+  "jobs": [
+    { "id": "prepare", "duration_ms": 45000, "requires": ["gpu"], "group": "integration" },
+    { "id": "integration", "duration_ms": 75000, "group": "integration" },
+    { "id": "unit-tests", "duration_ms": 120000, "requires": ["gpu"] },
+    { "id": "lint", "duration_ms": 60000, "requires": ["gpu"] },
+    { "id": "version", "duration_ms": 1, "requires": ["cpu"] }
+  ],
+  "budget_ms": 150000
+}
