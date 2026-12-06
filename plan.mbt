@@ -154,25 +154,50 @@ fn work_bound(
 }
 
 ///|
-fn pool_bounds(
-  mask : UInt32,
+fn pool_durations(
+  pools : Array[UInt32],
   options : Array[Placement],
+  worker_count : Int32,
+) -> Array[Array[Int32]] {
+  let durations = pools.map(_ => [])
+  let by_worker = Array::make(worker_count, -1)
+  let mut has_multi_worker_pool = false
+  for i, mask in pools {
+    if mask.popcnt() <= 1 {
+      continue
+    }
+    has_multi_worker_pool = true
+    let mut remaining = mask
+    while remaining != 0U {
+      by_worker[remaining.ctz()] = i
+      remaining = remaining & (remaining - 1U)
+    }
+  }
+  if has_multi_worker_pool {
+    for option in options {
+      let pool = by_worker[option.eligible[0]]
+      // Fully flexible batches can span distinct pools or unused workers.
+      if pool >= 0 && (option.mask & pools[pool]) == option.mask {
+        durations[pool].push(option.batch.estimate)
+      }
+    }
+  }
+  durations
+}
+
+///|
+fn pool_bounds(
+  worker_count : Int32,
+  durations : Array[Int32],
   average : Int32,
 ) -> (Int32, Int32) {
-  let worker_count = mask.popcnt()
-  if worker_count <= 1 {
-    return (average, average)
-  }
-  let durations : Array[Int32] = []
   let mut granularity = 0
-  for option in options {
-    // A batch contributes only if all its eligible workers are in this pool.
-    if (option.mask & mask) == option.mask {
-      let duration = option.batch.estimate
-      durations.push(duration)
-      if granularity != 1 && granularity != duration {
-        granularity = duration_gcd(granularity, duration)
-      }
+  for duration in durations {
+    if granularity == 1 {
+      break
+    }
+    if granularity != duration {
+      granularity = duration_gcd(granularity, duration)
     }
   }
   let mut lower = average
@@ -242,11 +267,12 @@ fn eligibility_bound(
     }
     pools.push(merged)
   }
+  let durations = pool_durations(pools, options, worker_count)
   let mut rounded_pools = 0
-  for mask in pools {
+  for i, mask in pools {
     let (pool_lower, rounded) = pool_bounds(
-      mask,
-      options,
+      mask.popcnt(),
+      durations[i],
       work_bound(mask, sparse, totals),
     )
     lower = lower.max(pool_lower)
