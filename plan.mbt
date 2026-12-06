@@ -118,16 +118,17 @@ fn dense_workloads(
 ///|
 fn work_bound(
   mask : UInt32,
-  workloads : Map[UInt32, Int32],
+  sparse : Array[(UInt32, Int32)],
   totals : Array[Int32]?,
 ) -> Int32 {
   let work = if totals is Some(dense) {
     dense[mask.reinterpret_as_int()]
   } else {
     let mut sum = 0
-    for candidate in workloads.keys() {
+    for entry in sparse {
+      let (candidate, duration) = entry
       if (candidate & mask) == candidate {
-        sum += workloads[candidate]
+        sum += duration
       }
     }
     sum
@@ -144,11 +145,18 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
     workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
   }
   let totals = dense_workloads(workloads, worker_count)
+  // Sparse queries repeatedly scan the same mask/duration pairs.
+  let sparse : Array[(UInt32, Int32)] = []
+  if totals is None {
+    for mask in workloads.keys() {
+      sparse.push((mask, workloads[mask]))
+    }
+  }
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []
   let mut lower = 0
   for mask in workloads.keys() {
-    lower = lower.max(work_bound(mask, workloads, totals))
+    lower = lower.max(work_bound(mask, sparse, totals))
     // Fully flexible work can run outside any constrained pool.
     if mask.popcnt() == worker_count {
       continue
@@ -169,7 +177,7 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
     pools.push(merged)
   }
   for mask in pools {
-    lower = lower.max(work_bound(mask, workloads, totals))
+    lower = lower.max(work_bound(mask, sparse, totals))
   }
   // A light batch can connect a busy subpool to an otherwise idle runner.
   // Check overlapping mask pairs as well as the fully connected pools.
@@ -191,7 +199,7 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
         continue
       }
       checked[union] = true
-      lower = lower.max(work_bound(union, workloads, totals))
+      lower = lower.max(work_bound(union, sparse, totals))
     }
   }
   lower
