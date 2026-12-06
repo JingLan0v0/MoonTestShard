@@ -503,6 +503,60 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
 }
 
 ///|
+fn choose_budget_subset(
+  options : Array[Placement],
+  flexible : Array[Int32],
+  minimum : Int32,
+  maximum : Int32,
+  chosen : Array[Int32],
+) -> Bool {
+  if minimum > maximum {
+    return false
+  }
+  if minimum == 0 {
+    return true
+  }
+  let reachable = [0]
+  let parents : Map[Int32, (Int32, Int32)] = Map([(0, (-1, 0))])
+  let mut remaining = 65536
+  let mut target = 0
+  for i, index in flexible {
+    let duration = options[index].batch.estimate
+    // Only extend totals from before this batch, so it can be selected once.
+    let previous_count = reachable.length()
+    for j in 0..<previous_count {
+      if remaining == 0 {
+        return false
+      }
+      remaining -= 1
+      let previous = reachable[j]
+      let next = previous + duration
+      if next > maximum || parents.contains(next) {
+        continue
+      }
+      parents[next] = (i, previous)
+      if next >= minimum {
+        target = next
+        break
+      }
+      reachable.push(next)
+    }
+    if target > 0 {
+      break
+    }
+  }
+  if target == 0 {
+    return false
+  }
+  while target > 0 {
+    let (i, previous) = parents[target]
+    chosen[i] = 0
+    target = previous
+  }
+  true
+}
+
+///|
 fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
   let loads = [0, 0]
   let flexible : Array[Int32] = []
@@ -513,11 +567,7 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
       flexible.push(i)
     }
   }
-  // At most 2^16 complete assignments, with early pruning on each load.
-  if flexible.length() > 16 {
-    return
-  }
-  let chosen = Array::make(flexible.length(), 0)
+  let chosen = Array::make(flexible.length(), 1)
   fn visit(i : Int32, left : Int32, right : Int32) -> Bool {
     if left > budget || right > budget {
       return false
@@ -536,7 +586,21 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
       false
     }
   }
-  if !visit(0, loads[0], loads[1]) {
+  let found = if flexible.length() <= 16 {
+    // At most 2^16 complete assignments, with early pruning on each load.
+    visit(0, loads[0], loads[1])
+  } else {
+    let total = schedule.loads[0] + schedule.loads[1]
+    let minimum = (total - budget - loads[0]).max(0)
+    choose_budget_subset(
+      schedule.options,
+      flexible,
+      minimum,
+      budget - loads[0],
+      chosen,
+    )
+  }
+  if !found {
     return
   }
   for i, index in flexible {

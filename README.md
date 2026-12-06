@@ -14,6 +14,7 @@ node _build/js/release/build/cmd/main/main.js examples/alternate-seed.json
 node _build/js/release/build/cmd/main/main.js examples/tied-workers.json
 node _build/js/release/build/cmd/main/main.js examples/tied-workers-split.json
 node _build/js/release/build/cmd/main/main.js examples/two-runner-budget.json
+node _build/js/release/build/cmd/main/main.js examples/two-runner-budget-wide.json
 node _build/js/release/build/cmd/main/main.js examples/over-budget.json
 node _build/js/release/build/cmd/main/main.js examples/overlapping-pools.json
 node _build/js/release/build/cmd/main/main.js examples/indivisible-pool.json
@@ -30,6 +31,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 | `tied-workers.json` | 两台运行机预计同时在 16 ms 完成。各移出一组到同一台符合条件的运行机后，预计完工时间降至 14 ms 并满足预算，退出 0 |
 | `tied-workers-split.json` | 两台并列最忙的运行机分别移出一组，交给不同且符合条件的运行机，预计完工时间从 21 ms 降至 18 ms，达到预算并退出 0 |
 | `two-runner-budget.json` | 两台运行机的初始调度预计需要 31 ms。搜索可行分配后，两台运行机各预计用时 29 ms，达到预算并退出 0 |
+| `two-runner-budget-wide.json` | 17 个整组任务可在两台运行机之间调配。搜索后预计完工时间为 2,907 ms，达到预算并退出 0 |
 | `over-budget.json` | 预算 74 ms，受限运行机下界 75 ms，退出 1 |
 | `overlapping-pools.json` | 3 台有资格的机器必须承担 140 ms，完工下界从 36 ms 提高到 47 ms，证明 45 ms 预算无法达到，退出 1 |
 | `indivisible-pool.json` | 3 个 40 ms 的整组任务只能分给两台 GPU 运行机。至少一台要执行两组，下界为 80 ms，证明 70 ms 预算无法达到，退出 1 |
@@ -43,7 +45,7 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 当运行机数量至多为 12 且不同的可用运行机组合足够多时，调度器预先汇总各子集需承担的工时，以减少下界计算中的重复扫描。其他清单只遍历已有的运行机组合，并复用每组预先汇总的工时来计算同一个下界。
 
-两台运行机的方案超过明确给定的预算时，若预算达到下界且最多有 16 个任务组可在两台运行机之间分配，调度器会搜索预算内的可行分配。搜索找到可行方案即停止，找不到则保留先前的方案。
+两台运行机的方案超过明确给定的预算时，若预算达到下界，调度器会搜索预算内的可行分配。最多 16 个任务组可以在两台运行机之间调配时，枚举整组分配。组数更多时，复用已找到的工时组合，最多尝试 65,536 次状态扩展。搜索找到可行方案即停止。搜索未找到或达到计算量上限时，保留先前的方案。
 
 ## 本地验证
 

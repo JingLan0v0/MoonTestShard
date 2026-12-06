@@ -74,7 +74,7 @@ export function wideEligibilityRequest() {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['two-runner-budget', 0], ['overlapping-pools', 1], ['indivisible-pool', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -157,8 +157,14 @@ export function verify({ check, file, fixture }) {
   const cappedPlan = check({ ...atLimit, budget_ms: 2906 });
   inspect(cappedPlan, atLimit);
   assert.deepEqual(cappedPlan.shards.map(shard => shard.estimated_ms), [2906, 2906]);
-  const aboveLimit = { ...atLimit, jobs: [...atLimit.jobs, { id: 'extra-short', duration_ms: 1 }] };
-  assert.deepEqual(check({ ...aboveLimit, budget_ms: 2907 }, 1), { ...check(aboveLimit), within_budget: false });
+  const wideBudgetRequest = fixture('two-runner-budget-wide');
+  const wideBudgetPlan = file('two-runner-budget-wide', 0);
+  assert.equal(wideBudgetPlan.makespan_ms, 2907);
+  assert.equal(wideBudgetPlan.lower_bound_ms, 2907);
+  assert.deepEqual(wideBudgetPlan.shards.map(row => row.estimated_ms).toSorted((a, b) => a - b), [2906, 2907]);
+  const withoutWideBudget = check({ ...wideBudgetRequest, budget_ms: undefined });
+  assert.equal(withoutWideBudget.makespan_ms, 3100);
+  assert.deepEqual(check({ ...wideBudgetRequest, budget_ms: 2906 }, 1), { ...withoutWideBudget, within_budget: false });
   const overlapping = file('overlapping-pools', 1);
   assert.equal(overlapping.lower_bound_ms, 47);
   assert.equal(overlapping.makespan_ms, 47);
@@ -207,5 +213,5 @@ export function verify({ check, file, fixture }) {
   assert.equal(widePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 12, seededPartitionChecks: 12, reversedManifestChecks: 11, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, twoRunnerBudgetMs: 29, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
+  return { fixtureFiles: 13, seededPartitionChecks: 12, reversedManifestChecks: 12, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
 }
