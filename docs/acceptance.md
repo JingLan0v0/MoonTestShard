@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.33 publication on 2026-12-06
+
+The release source was `893817b6ba82637691e72a20e56bb7c14589a14b`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618790286)
+passed on Windows and Ubuntu. All 45 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+For the two-runner fixture with 28 even-duration flexible batches and one 1 ms pinned batch on each runner, each runner has odd load. The 3,367,496 ms budget is impossible, and 3,367,497 ms was verified feasible. In Release the impossible fixture's local planning median was 16.560 to 0.126 ms across 15 interleaved batches of 10 plans after 20 warmups. Exact reports matched 0.1.32 for the two budgets, the earlier recovered 21- and 28-batch cases, the 29-batch cutoff, both larger-fleet fixtures, and the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618790365) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.33) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.33.zip)
+matched the publisher archive and registry SHA-256 `ce4ad37675131cbafe95cb893dd8b446328ee9c0fabf695a368fbd2711d426cd`.
+Registry publication timestamp: 2026-12-06T06:38:20.373385+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the odd pinned loads, the impossible budget report, and the adjacent feasible budget.
+
 ## Mooncakes 0.1.32 publication on 2026-12-06
 
 The release source was `f6b7ac7c693863f2ffd895dbedf3a22ce682e1d6`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47618013459)
