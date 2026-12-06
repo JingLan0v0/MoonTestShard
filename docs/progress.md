@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.37
+
+Published on 2026-12-06. An indexed budget predecessor now uses one integer per sum. Local Release planning median for the raw 30-group fixture was 0.936 to 0.826 ms and for the normalized 100 ms fixture it was 1.216 to 0.897 ms. The larger sparse control was 8.834 to 8.782 ms. Each measured comparison used 20 warmups and 15 interleaved batches of 10 plans. Raw and normalized budget limits, 84 generated reports, larger fleet controls, the default CI matrix, and complete shard assignments matched 0.1.36 byte for byte. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47622134742) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.36
 
 Published on 2026-12-06. For 30 flexible groups in 100 ms units and unequal pinned jobs, the original 3,204,242 ms budget was met by the same 3,204,241 ms plan. The normalized predecessor index cut local Release median planning time from 4.730 to 1.265 ms across 15 interleaved batches of 10 plans after 20 warmups. CLI outputs also matched 0.1.35 for both raw and normalized capacity boundaries, the tighter budget, 40 generated reports, broader fleets and the default matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47621390919) ran and audited three shards and produced the verified timing report.
