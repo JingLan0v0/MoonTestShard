@@ -1,0 +1,33 @@
+{
+  "workers": [
+    {"id": "linux", "labels": ["linux"]},
+    {"id": "windows", "labels": ["windows"]}
+  ],
+  "jobs": [
+    {"id": "check-00", "duration_ms": 134991},
+    {"id": "check-01", "duration_ms": 133252},
+    {"id": "check-02", "duration_ms": 150558},
+    {"id": "check-03", "duration_ms": 141209},
+    {"id": "check-04", "duration_ms": 133267},
+    {"id": "check-05", "duration_ms": 45172},
+    {"id": "check-06", "duration_ms": 147754},
+    {"id": "check-07", "duration_ms": 19238},
+    {"id": "check-08", "duration_ms": 93011},
+    {"id": "check-09", "duration_ms": 180198},
+    {"id": "check-10", "duration_ms": 96338},
+    {"id": "check-11", "duration_ms": 177135},
+    {"id": "check-12", "duration_ms": 82849},
+    {"id": "check-13", "duration_ms": 186399},
+    {"id": "check-14", "duration_ms": 170572},
+    {"id": "check-15", "duration_ms": 100000, "group": "compile"},
+    {"id": "check-16", "duration_ms": 159251},
+    {"id": "check-17", "duration_ms": 17314},
+    {"id": "check-18", "duration_ms": 136971},
+    {"id": "check-19", "duration_ms": 159750},
+    {"id": "check-20", "duration_ms": 46717},
+    {"id": "check-15-paired", "duration_ms": 95929, "group": "compile"},
+    {"id": "linux-preflight", "duration_ms": 37, "requires": ["linux"]},
+    {"id": "windows-preflight", "duration_ms": 37, "requires": ["windows"]}
+  ],
+  "budget_ms": 1303975
+}

@@ -685,18 +685,25 @@ fn relocate_chain(schedule : Schedule, lower_bound : Int32) -> Bool {
 }
 
 ///|
+priv enum BudgetSearch {
+  Found
+  NoSolution
+  LimitReached
+}
+
+///|
 fn choose_budget_subset(
   options : Array[Placement],
   flexible : Array[Int32],
   minimum : Int32,
   maximum : Int32,
   chosen : Array[Int32],
-) -> Bool {
+) -> BudgetSearch {
   if minimum > maximum {
-    return false
+    return NoSolution
   }
   if minimum == 0 {
-    return true
+    return Found
   }
   let reachable = [0]
   let parents : Map[Int32, (Int32, Int32)] = Map([(0, (-1, 0))])
@@ -708,7 +715,7 @@ fn choose_budget_subset(
     let previous_count = reachable.length()
     for j in 0..<previous_count {
       if remaining == 0 {
-        return false
+        return LimitReached
       }
       remaining -= 1
       let previous = reachable[j]
@@ -728,14 +735,88 @@ fn choose_budget_subset(
     }
   }
   if target == 0 {
-    return false
+    return NoSolution
   }
   while target > 0 {
     let (i, previous) = parents[target]
     chosen[i] = 0
     target = previous
   }
-  true
+  Found
+}
+
+///|
+fn half_subsets(
+  options : Array[Placement],
+  flexible : Array[Int32],
+  start : Int32,
+  count : Int32,
+  maximum : Int32,
+) -> Array[(Int32, Int32)] {
+  let subsets = [(0, 0)]
+  for i in 0..<count {
+    let duration = options[flexible[start + i]].batch.estimate
+    let before = subsets.length()
+    for j in 0..<before {
+      let (total, mask) = subsets[j]
+      if total + duration <= maximum {
+        subsets.push((total + duration, mask | (1 << i)))
+      }
+    }
+  }
+  subsets
+}
+
+///|
+fn choose_budget_halves(
+  options : Array[Placement],
+  flexible : Array[Int32],
+  minimum : Int32,
+  maximum : Int32,
+  chosen : Array[Int32],
+) -> Bool {
+  // The caller limits each half to 14 batches, at most 16,384 subsets.
+  let split = flexible.length() / 2
+  let right_count = flexible.length() - split
+  let left = half_subsets(options, flexible, 0, split, maximum)
+  let right = half_subsets(options, flexible, split, right_count, maximum)
+  right.sort_by((a, b) => {
+    let by_sum = a.0.compare(b.0)
+    if by_sum != 0 {
+      by_sum
+    } else {
+      a.1.compare(b.1)
+    }
+  })
+  for entry in left {
+    let (left_sum, left_mask) = entry
+    let mut low = 0
+    let mut high = right.length()
+    while low < high {
+      let middle = (low + high) / 2
+      if left_sum + right[middle].0 < minimum {
+        low = middle + 1
+      } else {
+        high = middle
+      }
+    }
+    if low == right.length() || left_sum + right[low].0 > maximum {
+      continue
+    }
+    let right_mask = right[low].1
+    for i in 0..<split {
+      if (left_mask & (1 << i)) != 0 {
+        chosen[i] = 0
+      }
+    }
+    for i in 0..<right_count {
+      if (right_mask & (1 << i)) != 0 {
+        chosen[split + i] = 0
+      }
+    }
+    return true
+  }
+  false
 }
 
 ///|
@@ -774,13 +855,23 @@ fn fit_two_worker_budget(schedule : Schedule, budget : Int32) -> Unit {
   } else {
     let total = schedule.loads[0] + schedule.loads[1]
     let minimum = (total - budget - loads[0]).max(0)
-    choose_budget_subset(
-      schedule.options,
-      flexible,
-      minimum,
-      budget - loads[0],
-      chosen,
-    )
+    let maximum = budget - loads[0]
+    // Keep existing solutions and skip a second search if the first one
+    // already established that no subset can fit.
+    match
+      choose_budget_subset(schedule.options, flexible, minimum, maximum, chosen) {
+      Found => true
+      NoSolution => false
+      LimitReached =>
+        flexible.length() <= 28 &&
+        choose_budget_halves(
+          schedule.options,
+          flexible,
+          minimum,
+          maximum,
+          chosen,
+        )
+    }
   }
   if !found {
     return
