@@ -144,6 +144,31 @@ fn work_bound(
 }
 
 ///|
+fn indivisible_pool_bound(mask : UInt32, options : Array[Placement]) -> Int32 {
+  let worker_count = mask.popcnt()
+  if worker_count <= 1 {
+    return 0
+  }
+  let durations : Array[Int32] = []
+  for option in options {
+    // A batch contributes only if all its eligible workers are in this pool.
+    if (option.mask & mask) == option.mask {
+      durations.push(option.batch.estimate)
+    }
+  }
+  if durations.length() <= worker_count {
+    return 0
+  }
+  durations.sort_by((a, b) => b.compare(a))
+  let mut lower = 0
+  for i in worker_count..<durations.length() {
+    let per_runner = i / worker_count + 1
+    lower = lower.max(per_runner * durations[i])
+  }
+  lower
+}
+
+///|
 fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 {
   let workloads : Map[UInt32, PoolWork] = Map([])
   let mut lower = 0
@@ -197,6 +222,7 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
   }
   for mask in pools {
     lower = lower.max(work_bound(mask, sparse, totals))
+    lower = lower.max(indivisible_pool_bound(mask, options))
   }
   // A light batch can connect a busy subpool to an otherwise idle runner.
   // Check overlapping mask pairs as well as the fully connected pools.

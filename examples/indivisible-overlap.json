@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "runner-a", "labels": ["gpu"] },
+    { "id": "runner-b", "labels": ["build"] },
+    { "id": "runner-c", "labels": ["gpu", "build"] },
+    { "id": "runner-d" }
+  ],
+  "jobs": [
+    { "id": "gpu-heavy", "duration_ms": 55, "requires": ["gpu"] },
+    { "id": "gpu-prepare", "duration_ms": 17, "requires": ["gpu"], "group": "gpu-suite" },
+    { "id": "gpu-check", "duration_ms": 18, "group": "gpu-suite" },
+    { "id": "build-long", "duration_ms": 43, "requires": ["build"] },
+    { "id": "build-short", "duration_ms": 35, "requires": ["build"] }
+  ],
+  "budget_ms": 69
+}
