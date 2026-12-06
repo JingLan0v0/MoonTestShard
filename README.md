@@ -71,9 +71,9 @@ node _build/js/release/build/cmd/main/main.js examples/infeasible.json
 
 ## Mooncakes 安装
 
-在使用方项目执行 `moon add JingLan0v0/testshard@0.1.39`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
+在使用方项目执行 `moon add JingLan0v0/testshard@0.1.40`，然后在 `moon.pkg` 中导入 `"JingLan0v0/testshard"`。
 
-[Mooncakes 0.1.39](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.39) · [发布与验证记录](docs/acceptance.md)
+[Mooncakes 0.1.40](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.40) · [发布与验证记录](docs/acceptance.md)
 
 ## GitHub Actions 实例
 

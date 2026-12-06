@@ -53,12 +53,34 @@ fn labels(value : Json?, field : String) -> Array[String] raise PlanError {
 }
 
 ///|
-fn job_from_json(value : Json) -> Job raise PlanError {
+fn job_from_json(
+  value : Json,
+  timing : Map[String, Int32]?,
+) -> Job raise PlanError {
   let obj = object(value, "job", ["id", "duration_ms", "group", "requires"])
   let group = obj.get("group").map(value => text(Some(value), "group"))
+  let id = text(obj.get("id"), "job id")
+  let estimate = match timing {
+    Some(estimates) => estimates.get(id)
+    None => None
+  }
+  let original = obj.get("duration_ms")
+  // The history adapter has always filled a measured null duration.
+  let duration = if estimate is Some(_) && original is Some(Null) {
+    None
+  } else {
+    optional_int(original, "duration_ms")
+  }
+  if estimate is Some(_) && duration is Some(n) && !duration_ok(n) {
+    raise PlanError("invalid duration: " + id)
+  }
   {
-    id: text(obj.get("id"), "job id"),
-    duration_ms: optional_int(obj.get("duration_ms"), "duration_ms"),
+    id,
+    duration_ms: if estimate is Some(_) {
+      estimate
+    } else {
+      duration
+    },
     group,
     requires: labels(obj.get("requires"), "requires"),
   }
@@ -89,7 +111,10 @@ pub fn parse_json(source : String) -> Json raise PlanError {
 }
 
 ///|
-pub fn read_request(value : Json) -> Request raise PlanError {
+fn read_request_impl(
+  value : Json,
+  timing : Map[String, Int32]?,
+) -> Request raise PlanError {
   let obj = object(value, "request", [
     "jobs", "workers", "default_duration_ms", "budget_ms",
   ])
@@ -101,7 +126,7 @@ pub fn read_request(value : Json) -> Request raise PlanError {
     raise PlanError("require 0..1024 jobs and 1..32 workers")
   }
   {
-    jobs: jobs.map(job_from_json),
+    jobs: jobs.map(job => job_from_json(job, timing)),
     workers: workers.map(worker_from_json),
     default_duration_ms: optional_int(
       obj.get("default_duration_ms"),
@@ -109,6 +134,39 @@ pub fn read_request(value : Json) -> Request raise PlanError {
     ).unwrap_or(1000),
     budget_ms: optional_int(obj.get("budget_ms"), "budget_ms"),
   }
+}
+
+///|
+pub fn read_request(value : Json) -> Request raise PlanError {
+  read_request_impl(value, None)
+}
+
+///|
+/// Read a request and apply measured estimates without re-encoding its JSON.
+pub fn read_request_with_timing(
+  value : Json,
+  timing : Json,
+) -> Request raise PlanError {
+  guard timing is Object(entries) && entries.length() <= 1024 else {
+    raise PlanError("timing estimates must be a job-to-duration object")
+  }
+  let estimates : Map[String, Int32] = Map([])
+  for id, value in entries {
+    guard valid_name(id) &&
+      optional_int(Some(value), "timing estimate") is Some(duration) &&
+      duration_ok(duration) else {
+      raise PlanError("invalid timing estimate: " + id)
+    }
+    estimates[id] = duration
+  }
+  let request = read_request_impl(value, Some(estimates))
+  for job in request.jobs {
+    estimates.remove(job.id)
+  }
+  if estimates.length() != 0 {
+    raise PlanError("unknown job in timing estimates")
+  }
+  request
 }
 
 ///|

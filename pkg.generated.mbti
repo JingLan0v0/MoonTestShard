@@ -8,6 +8,8 @@ pub fn plan(Request) -> Plan raise PlanError
 
 pub fn read_request(Json) -> Request raise PlanError
 
+pub fn read_request_with_timing(Json, Json) -> Request raise PlanError
+
 pub fn report(Plan) -> Json
 
 // Errors

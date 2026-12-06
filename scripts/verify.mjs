@@ -8,9 +8,9 @@ import { verify } from './cases.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const moon = process.env.MOON_BIN || 'moon';
 const pin = JSON.parse(readFileSync(path.join(root, 'toolchain.json'), 'utf8'));
-function command(bin, args, input) {
+function command(bin, args, input, timeout = 30000) {
   const output = spawnSync(bin, args, {
-    cwd: root, encoding: 'utf8', input, timeout: 30000, maxBuffer: 4 * 1024 * 1024,
+    cwd: root, encoding: 'utf8', input, timeout, maxBuffer: 4 * 1024 * 1024,
   });
   assert.equal(output.error, undefined);
   return output;
@@ -66,7 +66,8 @@ const matrixDemo = command(process.execPath, ['scripts/ci-matrix.mjs', 'local'])
 assert.equal(matrixDemo.status, 0, matrixDemo.stdout + matrixDemo.stderr);
 assert.match(matrixDemo.stdout, /AUDIT PASS 3 shards, 4 checks/);
 console.log(matrixDemo.stdout.trim());
-const receiptTests = command(process.execPath, ['scripts/ci-matrix-test.mjs']);
+// The adapter suite builds an isolated project and replays several manifests.
+const receiptTests = command(process.execPath, ['scripts/ci-matrix-test.mjs'], undefined, 60000);
 assert.equal(receiptTests.status, 0, receiptTests.stdout + receiptTests.stderr);
 console.log(receiptTests.stdout.trim());
 mkdirSync(path.join(root, '_build'), { recursive: true });

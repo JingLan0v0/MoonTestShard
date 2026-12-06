@@ -117,6 +117,7 @@ function applyHistory(input, historyFiles) {
       throw new Error('Invalid timing report ' + file + '. ' + error.message, { cause: error });
     }
   }
+  const estimates = new Map();
   for (const job of input.jobs) {
     const values = samples.get(job.id);
     if (values.length === 0) continue;
@@ -126,7 +127,9 @@ function applyHistory(input, historyFiles) {
     // Keep the original samples. Only the estimate must fit the planner limits.
     const median = Math.round(left + (right - left) / 2);
     job.duration_ms = Math.min(maxEstimateMs, Math.max(1, median));
+    estimates.set(job.id, job.duration_ms);
   }
+  return Object.fromEntries(estimates);
 }
 
 function expectedShards(plan, input) {
@@ -160,11 +163,11 @@ function expectedShards(plan, input) {
 function matrix(historyFiles) {
   assert.ok(historyFiles.length <= maxHistoryReports, 'at most ' + maxHistoryReports + ' timing reports are allowed');
   const input = JSON.parse(readFileSync(manifest, 'utf8'));
-  if (historyFiles.length > 0) applyHistory(input, historyFiles);
+  const timing = historyFiles.length === 0 ? undefined : applyHistory(input, historyFiles);
   build();
-  const output = historyFiles.length === 0
+  const output = timing === undefined
     ? exec(process.execPath, [cli, manifest])
-    : exec(process.execPath, [cli, '-'], JSON.stringify(input));
+    : exec(process.execPath, [cli, '--timing-overrides', manifest], JSON.stringify(timing));
   const { shards } = JSON.parse(output);
   const estimates = estimatesByCheck(input);
   const include = [];

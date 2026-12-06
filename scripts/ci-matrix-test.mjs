@@ -183,6 +183,75 @@ assert.match(overlapping.stderr, /timing output overlaps receipt inputs/);
 assert.deepEqual(overlapping.report, linux);
 console.log('Audit created missing output parents and refused to overwrite a receipt.');
 
+function verifyOriginalManifestWithHistory() {
+  const base = realpathSync(tmpdir());
+  const folder = mkdtempSync(path.join(base, 'moonbit-shard-strict-manifest-'));
+  try {
+    // Build the real adapter in an isolated project with an editable manifest.
+    const sources = [
+      'moon.mod', 'moon.pkg', 'model.mbt', 'plan.mbt', 'request.mbt',
+      'cmd/main/moon.pkg', 'cmd/main/main.mbt', 'cmd/main/host.mbt',
+      'scripts/ci-matrix.mjs', 'examples/ci-matrix/manifest.json',
+    ];
+    const project = fileURLToPath(new URL('../', import.meta.url));
+    for (const source of sources) {
+      const target = path.join(folder, source);
+      mkdirSync(path.dirname(target), { recursive: true });
+      copyFileSync(path.join(project, source), target);
+    }
+    const manifest = path.join(folder, 'examples/ci-matrix/manifest.json');
+    const original = readFileSync(manifest, 'utf8');
+    const report = path.join(folder, 'history.json');
+    writeFileSync(report, JSON.stringify({ checks: [success.report.checks[0]] }));
+    const adapter = path.join(folder, 'scripts/ci-matrix.mjs');
+    function planWithSource(text, withHistory) {
+      writeFileSync(manifest, text);
+      const args = withHistory
+        ? [adapter, 'plan', report]
+        : [path.join(folder, '_build/js/release/build/cmd/main/main.js'), manifest];
+      const result = spawnSync(process.execPath, args, {
+        encoding: 'utf8', timeout: 30000, env: { ...process.env, GITHUB_OUTPUT: '' },
+      });
+      assert.ifError(result.error);
+      return result;
+    }
+    const normal = planWithSource(original, true);
+    assert.equal(normal.status, 0, normal.stderr);
+    for (const [text, error] of [
+      [original.replace('"workers": [', '"workers": [], "workers": ['), /invalid JSON text/],
+      [original.replace('"duration_ms": 6000,', '"duration_ms": 5999, "duration_ms": 6000,'), /invalid JSON text/],
+      [original.replace('"duration_ms": 6000,', '"duration_ms": 6000.0,'), /duration_ms must use a plain integer spelling/],
+      [original.replace('"duration_ms": 6000,', '"duration_ms": 6e3,'), /duration_ms must use a plain integer spelling/],
+      [original.replace('"duration_ms": 6000,', '"duration_ms": 0,'), /invalid duration: build-release/],
+      [original.replace('"duration_ms": 6000,', '"duration_ms": 1000001,'), /invalid duration: build-release/],
+      [original.replace('"duration_ms": 5000,', '"duration_ms": null,'), /duration_ms must be a nonnegative integer/],
+    ]) {
+      for (const history of [false, true]) {
+        const result = planWithSource(text, history);
+        assert.equal(result.status, history ? 1 : 2, result.stdout + result.stderr);
+        assert.equal(result.stdout, '');
+        assert.match(result.stderr, error);
+      }
+    }
+    const refreshed = JSON.parse(normal.stdout).include.find(row => row.checks.includes('build-release'));
+    assert.deepEqual(refreshed.estimates_ms, [120, 3000]);
+    for (const replacement of ['"duration_ms": null,', '']) {
+      const result = planWithSource(original.replace('"duration_ms": 6000,', replacement), true);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, normal.stdout);
+    }
+    const unmeasuredNull = planWithSource(original.replace('"duration_ms": 6000,', '"duration_ms": null,'), false);
+    assert.equal(unmeasuredNull.status, 2, unmeasuredNull.stdout + unmeasuredNull.stderr);
+    assert.match(unmeasuredNull.stderr, /duration_ms must be a nonnegative integer/);
+  } finally {
+    assert.equal(path.dirname(realpathSync(folder)), base);
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+verifyOriginalManifestWithHistory();
+console.log('History replay validated original JSON and retained measured null and omitted durations.');
+
 function planWith(...reports) {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-history-'));
