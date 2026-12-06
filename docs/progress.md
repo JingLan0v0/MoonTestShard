@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.14
+
+Published on 2026-12-06. The same constrained test manifest fell from a 33 ms to a 28 ms estimated makespan after refining both starting assignments. It met the 28 ms budget with the estimate lower bound of 25 ms. All checks were assigned exactly once, runner requirements and co-location held, and the default CI matrix matched 0.1.13. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47602470986) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.13
 
 Published on 2026-12-06. Both versions audited the same simulated 1,020,000 ms check and kept the original elapsed time in the receipt report. Version 0.1.12 rejected that report during replay. Version 0.1.13 replayed it with a bounded 1,000,000 ms planning estimate. With a second 200,000 ms measurement, it calculated the raw-sample median of 610,000 ms before clamping. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47549567132) ran and audited three shards and published a verified timing report for four checks.
