@@ -141,9 +141,9 @@ fn work_bound(
   let count = mask.popcnt()
   let work = if totals is Some(dense) {
     dense[mask.reinterpret_as_int()]
-  } else if count <= 8 && (1 << count) * 4 <= sparse.length() {
-    // Map probes cost more than a sparse entry test. Only enumerate when
-    // this pool has at most one fourth as many submasks as sparse entries.
+  } else if count <= 5 && (1 << count) * 4 <= sparse.length() {
+    // Keep hash lookups to at most 31 per query. A contiguous scan is
+    // less expensive when there are few sparse entries or more workers.
     let mut sum = 0
     let mut subset = mask
     while subset != 0U {
