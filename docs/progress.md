@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.31
+
+Published on 2026-12-06. In a local Release comparison against 0.1.30 on 32 runners and 1,024 distinct eligibility masks of one to three runners, planner-only median was 7.304 to 5.873 ms after 80 warmups and 25 interleaved batches of 50 plans. The 16-runner broad-mask comparison was 5.135 to 4.999 ms under the same protocol. The sparse, dense, broad-pool, 36 generated mixed-pool, and 24 generated sparse reports matched byte for byte, as did the default CI matrix. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47616808849) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.30
 
 Published on 2026-12-06. For a local Release comparison against 0.1.29 with 32 runners, 16 independent eligibility pools, and 1,024 jobs, planner-only median was 0.416 to 0.389 ms after 80 warmups and 25 interleaved batches of 50 plans, excluding parsing and process startup. Both versions produced byte-identical reports for the disjoint-pool and distinct-eligibility fixtures, 36 generated mixed cases, and the default matrix. Reversing input order also preserved the tested reports. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47615734579) ran and audited three shards and produced the verified timing report.
