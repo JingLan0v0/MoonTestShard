@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.23
+
+Published on 2026-12-06. On a two-runner request with 17 movable batches, 0.1.22 returned an estimated 3,100 ms plan against the 2,907 ms budget. Version 0.1.23 found a 2,907 ms plan matching the lower bound. Every check appears exactly once, with eligibility and co-location verified. The larger fallback uses at most 65,536 subset transitions and leaves the current plan available if the cap is reached. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47609564946) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.22
 
 Published on 2026-12-06. The same four-runner fixture had three indivisible 40 ms batches eligible for two GPU runners. The reported lower bound strengthened from 60 ms to 80 ms and certified the 70 ms budget was infeasible. The plan was otherwise identical to 0.1.21. Independent enumeration of all eligible assignments confirmed an optimum of 80 ms. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47608725852) ran and audited three shards and produced the verified timing report.

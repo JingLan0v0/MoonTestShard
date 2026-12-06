@@ -1,5 +1,19 @@
 # Verification evidence
 
+## Mooncakes 0.1.23 publication on 2026-12-06
+
+The release source was `5ac86fa84ae222313e1aab8d297db688a0c04cc2`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47609564919)
+passed on Windows and Ubuntu. All 40 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+On a two-runner request with 17 movable batches, 0.1.22 returned an estimated 3,100 ms plan against the 2,907 ms budget. Version 0.1.23 found a 2,907 ms plan matching the lower bound. Every check appears exactly once, with eligibility and co-location verified. The larger fallback uses at most 65,536 subset transitions and leaves the current plan available if the cap is reached. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47609564946) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.23) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.23.zip)
+matched the publisher archive and registry SHA-256 `923790cb7c239ec9382d03c513be929d80c55fa86f6678842536710e7d281d9b`.
+Registry publication timestamp: 2026-12-06T04:44:26.154842+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The installed consumer checked the two-runner budget search with 17 movable batches.
+
 ## Mooncakes 0.1.22 publication on 2026-12-06
 
 The release source was `70bb202603052a943e3110ba7ec1823b32184b61`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47608725848)
