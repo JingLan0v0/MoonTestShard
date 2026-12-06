@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.24
+
+Published on 2026-12-06. The same constrained three-runner fixture fell from a 28 ms to a 25 ms estimated finish time through a two-step move of whole task groups. It met a 25 ms budget and exhaustive enumeration confirmed that 25 ms was optimal for this fixture. Every job was assigned once with its runner requirements and co-location verified. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47610360745) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.23
 
 Published on 2026-12-06. On a two-runner request with 17 movable batches, 0.1.22 returned an estimated 3,100 ms plan against the 2,907 ms budget. Version 0.1.23 found a 2,907 ms plan matching the lower bound. Every check appears exactly once, with eligibility and co-location verified. The larger fallback uses at most 65,536 subset transitions and leaves the current plan available if the cap is reached. The default CI matrix was byte-identical. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47609564946) ran and audited three shards and produced the verified timing report.
