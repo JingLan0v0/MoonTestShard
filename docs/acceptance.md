@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.38 publication on 2026-12-06
+
+The release source was `4338e4d6391aa5bb7a0a796085717fa04491ff2c`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47623015892)
+passed on Windows and Ubuntu. All 47 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The dense subset transform now combines two runner bits per pass, with one final pass when the runner count is odd. A test compared all 6,240 table cells across four widths with direct subset sums. For 12 runners and 314 masks, the local Release planning median was 0.966 to 0.923 ms across 25 interleaved batches of 50 plans after 80 warmups. The odd-runner example, both sides of the dense threshold, 84 generated cases, wider controls, and the default CI matrix matched 0.1.37. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47623016008) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.38) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.38.zip)
+matched the publisher archive and registry SHA-256 `3cd9e5963d0756fcc2e033c39fa9a3fc323afb1ff69ed99810e2ccb07f6c7abf`.
+Registry publication timestamp: 2026-12-06T07:29:40.854432+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the 11- and 12-runner dense fixtures, pinned assignments, lower bound, and makespan.
+
 ## Mooncakes 0.1.37 publication on 2026-12-06
 
 The release source was `1751ca2fc0ff7d99852d04618cc98cbd9f8787ca`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47622134641)

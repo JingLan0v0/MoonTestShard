@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.38
+
+Published on 2026-12-06. The dense subset transform now combines two runner bits per pass, with one final pass when the runner count is odd. A test compared all 6,240 table cells across four widths with direct subset sums. For 12 runners and 314 masks, the local Release planning median was 0.966 to 0.923 ms across 25 interleaved batches of 50 plans after 80 warmups. The odd-runner example, both sides of the dense threshold, 84 generated cases, wider controls, and the default CI matrix matched 0.1.37. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47623016008) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.37
 
 Published on 2026-12-06. An indexed budget predecessor now uses one integer per sum. Local Release planning median for the raw 30-group fixture was 0.936 to 0.826 ms and for the normalized 100 ms fixture it was 1.216 to 0.897 ms. The larger sparse control was 8.834 to 8.782 ms. Each measured comparison used 20 warmups and 15 interleaved batches of 10 plans. Raw and normalized budget limits, 84 generated reports, larger fleet controls, the default CI matrix, and complete shard assignments matched 0.1.36 byte for byte. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47622134742) ran and audited three shards and produced the verified timing report.
