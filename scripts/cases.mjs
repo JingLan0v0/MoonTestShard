@@ -99,6 +99,46 @@ export function disjointPoolsRequest() {
   return { workers, jobs };
 }
 
+export function sparseSmallMasksRequest() {
+  const poolSize = 16;
+  const labels = Array.from({ length: poolSize }, (_, i) => 'except-' + i);
+  const workers = [];
+  const jobs = [];
+  // Every one- and two-runner mask, then enough three-runner masks to
+  // reach the maximum job count with 1,024 distinct eligibility sets.
+  const masks = new Set();
+  for (let first = 0; first < poolSize; first++) {
+    masks.add(1 << first);
+    for (let second = first + 1; second < poolSize; second++) {
+      masks.add((1 << first) | (1 << second));
+    }
+  }
+  for (let first = 0; first < poolSize && masks.size < 512; first++) {
+    for (let second = first + 1; second < poolSize && masks.size < 512; second++) {
+      for (let third = second + 1; third < poolSize && masks.size < 512; third++) {
+        masks.add((1 << first) | (1 << second) | (1 << third));
+      }
+    }
+  }
+  for (let pool = 0; pool < 2; pool++) {
+    const poolLabel = 'pool-' + pool;
+    for (let worker = 0; worker < poolSize; worker++) {
+      workers.push({
+        id: 'worker-' + String(pool * poolSize + worker).padStart(2, '0'),
+        labels: [poolLabel, ...labels.filter((_, bit) => bit !== worker)],
+      });
+    }
+    for (const mask of masks) {
+      jobs.push({
+        id: 'pool-' + pool + '-task-' + String(mask).padStart(5, '0'),
+        duration_ms: 10,
+        requires: [poolLabel, ...labels.filter((_, bit) => (mask & (1 << bit)) === 0)],
+      });
+    }
+  }
+  return { workers, jobs };
+}
+
 export function verify({ check, file, fixture }) {
   for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1]]) {
     const request = fixture(name);
@@ -301,7 +341,14 @@ export function verify({ check, file, fixture }) {
   assert.equal(disjointPlan.lower_bound_ms, 320);
   assert.equal(disjointPlan.makespan_ms, 320);
   for (const shard of disjointPlan.shards) assert.equal(shard.jobs.length, 32);
+  const sparseRequest = sparseSmallMasksRequest();
+  const sparsePlan = check(sparseRequest);
+  inspect(sparsePlan, sparseRequest);
+  assert.equal(sparseRequest.jobs.length, 1024);
+  assert.equal(sparsePlan.lower_bound_ms, 320);
+  assert.equal(sparsePlan.makespan_ms, 340);
+  assert.ok(sparsePlan.shards[31].jobs.includes('pool-1-task-32768'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 17, seededPartitionChecks: 12, reversedManifestChecks: 16, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length };
+  return { fixtureFiles: 17, seededPartitionChecks: 12, reversedManifestChecks: 16, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length };
 }

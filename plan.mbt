@@ -136,9 +136,23 @@ fn work_bound(
   mask : UInt32,
   sparse : Array[(UInt32, Int32)],
   totals : Array[Int32]?,
+  workloads : Map[UInt32, PoolWork],
 ) -> Int32 {
+  let count = mask.popcnt()
   let work = if totals is Some(dense) {
     dense[mask.reinterpret_as_int()]
+  } else if count <= 8 && (1 << count) * 4 <= sparse.length() {
+    // Map probes cost more than a sparse entry test. Only enumerate when
+    // this pool has at most one fourth as many submasks as sparse entries.
+    let mut sum = 0
+    let mut subset = mask
+    while subset != 0U {
+      if workloads.get(subset) is Some(workload) {
+        sum += workload.duration
+      }
+      subset = (subset - 1U) & mask
+    }
+    sum
   } else {
     let mut sum = 0
     for entry in sparse {
@@ -149,7 +163,6 @@ fn work_bound(
     }
     sum
   }
-  let count = mask.popcnt()
   (work + count - 1) / count
 }
 
@@ -247,7 +260,7 @@ fn eligibility_bound(
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []
   for mask in workloads.keys() {
-    lower = lower.max(work_bound(mask, sparse, totals))
+    lower = lower.max(work_bound(mask, sparse, totals, workloads))
     // Fully flexible work can run outside any constrained pool.
     if mask.popcnt() == worker_count {
       continue
@@ -273,7 +286,7 @@ fn eligibility_bound(
     let (pool_lower, rounded) = pool_bounds(
       mask.popcnt(),
       durations[i],
-      work_bound(mask, sparse, totals),
+      work_bound(mask, sparse, totals, workloads),
     )
     lower = lower.max(pool_lower)
     rounded_pools = rounded_pools.max(rounded)
@@ -298,7 +311,7 @@ fn eligibility_bound(
         continue
       }
       checked[union] = true
-      lower = lower.max(work_bound(union, sparse, totals))
+      lower = lower.max(work_bound(union, sparse, totals, workloads))
     }
   }
   (lower, rounded_pools)
