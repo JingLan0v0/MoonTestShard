@@ -735,6 +735,53 @@ priv enum BudgetSearch {
 }
 
 ///|
+priv trait BudgetParents {
+  fn remember(Self, Int32, Int32, Int32) -> Bool
+  fn predecessor(Self, Int32) -> (Int32, Int32)
+}
+
+///|
+impl BudgetParents for Array[(Int32, Int32)] with fn remember(
+  self,
+  total,
+  batch,
+  previous,
+) {
+  if self[total].0 >= 0 {
+    return false
+  }
+  self[total] = (batch, previous)
+  true
+}
+
+///|
+impl BudgetParents for Array[(Int32, Int32)] with fn predecessor(self, total) {
+  self[total]
+}
+
+///|
+impl BudgetParents for Map[Int32, (Int32, Int32)] with fn remember(
+  self,
+  total,
+  batch,
+  previous,
+) {
+  if self.contains(total) {
+    return false
+  }
+  self[total] = (batch, previous)
+  true
+}
+
+///|
+impl BudgetParents for Map[Int32, (Int32, Int32)] with fn predecessor(
+  self,
+  total,
+) {
+  self[total]
+}
+
+///|
 fn choose_budget_subset(
   options : Array[Placement],
   flexible : Array[Int32],
@@ -748,8 +795,28 @@ fn choose_budget_subset(
   if minimum == 0 {
     return Found
   }
+  // Bounded budgets can index predecessor states by their exact sum.
+  // Larger budgets reuse the sparse representation without allocating
+  // space for unreachable sums.
+  if maximum < 65536 {
+    let parents = Array::make(maximum + 1, (-1, 0))
+    search_budget_subset(options, flexible, minimum, maximum, chosen, parents)
+  } else {
+    let parents = Map([(0, (-1, 0))])
+    search_budget_subset(options, flexible, minimum, maximum, chosen, parents)
+  }
+}
+
+///|
+fn[Parents : BudgetParents] search_budget_subset(
+  options : Array[Placement],
+  flexible : Array[Int32],
+  minimum : Int32,
+  maximum : Int32,
+  chosen : Array[Int32],
+  parents : Parents,
+) -> BudgetSearch {
   let reachable = [0]
-  let parents : Map[Int32, (Int32, Int32)] = Map([(0, (-1, 0))])
   let mut remaining = 65536
   let mut target = 0
   for i, index in flexible {
@@ -763,10 +830,9 @@ fn choose_budget_subset(
       remaining -= 1
       let previous = reachable[j]
       let next = previous + duration
-      if next > maximum || parents.contains(next) {
+      if next > maximum || !parents.remember(next, i, previous) {
         continue
       }
-      parents[next] = (i, previous)
       if next >= minimum {
         target = next
         break
@@ -781,7 +847,7 @@ fn choose_budget_subset(
     return NoSolution
   }
   while target > 0 {
-    let (i, previous) = parents[target]
+    let (i, previous) = parents.predecessor(target)
     chosen[i] = 0
     target = previous
   }
