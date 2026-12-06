@@ -338,6 +338,34 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
 }
 
 ///|
+fn lightest_receivers(
+  option : Placement,
+  loads : Array[Int32],
+  excluded : UInt32,
+) -> Array[Int32] {
+  let mut first = -1
+  let mut second = -1
+  for worker in option.eligible {
+    if (excluded & (1U << worker)) != 0U {
+      continue
+    }
+    if first < 0 || loads[worker] < loads[first] {
+      second = first
+      first = worker
+    } else if second < 0 || loads[worker] < loads[second] {
+      second = worker
+    }
+  }
+  if second >= 0 {
+    [first, second]
+  } else if first >= 0 {
+    [first]
+  } else {
+    []
+  }
+}
+
+///|
 fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
   let loads = schedule.loads
   let options = schedule.options
@@ -361,27 +389,32 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
   if second < 0 || loads.length() < 3 {
     return false
   }
-  let from_first : Array[Int32] = []
-  let from_second : Array[Int32] = []
+  let excluded = (1U << first) | (1U << second)
+  let from_first : Array[(Int32, Array[Int32])] = []
+  let from_second : Array[(Int32, Array[Int32])] = []
   for i, option in options {
     if option.eligible.length() <= 1 {
       continue
     }
     if worker_of[i] == first {
-      from_first.push(i)
+      from_first.push((i, lightest_receivers(option, loads, excluded)))
     } else if worker_of[i] == second {
-      from_second.push(i)
+      from_second.push((i, lightest_receivers(option, loads, excluded)))
     }
   }
   let mut remaining_pairs = 2048
   let mut best = peak
   let mut relocation : (Int32, Int32, Int32)? = None
-  for i in from_first {
+  let mut split_best = peak
+  let mut split_relocation : (Int32, Int32, Int32, Int32)? = None
+  for entry in from_first {
+    let (i, first_receivers) = entry
     if remaining_pairs == 0 || best <= lower_bound {
       break
     }
     let outgoing = options[i]
-    for j in from_second {
+    for entry in from_second {
+      let (j, second_receivers) = entry
       if remaining_pairs == 0 || best <= lower_bound {
         break
       }
@@ -403,17 +436,42 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
           relocation = Some((i, j, destination))
         }
       }
+      // Prefer the existing shared-receiver move. For distinct receivers,
+      // at most one batch needs its second choice to avoid a conflict.
+      if relocation is None && split_best > lower_bound {
+        for left in first_receivers {
+          for right in second_receivers {
+            if left == right {
+              continue
+            }
+            let candidate = baseline
+              .max(loads[left] + outgoing.batch.estimate)
+              .max(loads[right] + partner.batch.estimate)
+            if candidate < split_best {
+              split_best = candidate
+              split_relocation = Some((i, j, left, right))
+            }
+          }
+        }
+      }
     }
   }
-  guard relocation is Some((i, j, destination)) else { return false }
+  let (i, j, left, right, improved) = if relocation is Some((i, j, destination)) {
+    (i, j, destination, destination, best)
+  } else if split_relocation is Some((i, j, left, right)) {
+    (i, j, left, right, split_best)
+  } else {
+    return false
+  }
   let first_estimate = options[i].batch.estimate
   let second_estimate = options[j].batch.estimate
   loads[first] -= first_estimate
   loads[second] -= second_estimate
-  loads[destination] += first_estimate + second_estimate
-  worker_of[i] = destination
-  worker_of[j] = destination
-  schedule.makespan = best
+  loads[left] += first_estimate
+  loads[right] += second_estimate
+  worker_of[i] = left
+  worker_of[j] = right
+  schedule.makespan = improved
   true
 }
 

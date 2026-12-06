@@ -1,0 +1,18 @@
+{
+  "workers": [
+    { "id": "runner-a", "labels": ["native", "gpu", "linux", "release"] },
+    { "id": "runner-b", "labels": ["browser", "linux"] },
+    { "id": "runner-c", "labels": ["browser", "gpu", "linux"] },
+    { "id": "runner-d", "labels": ["browser", "native"] }
+  ],
+  "jobs": [
+    { "id": "browser-setup", "duration_ms": 3, "requires": ["browser"], "group": "browser-suite" },
+    { "id": "browser-tests", "duration_ms": 3, "group": "browser-suite" },
+    { "id": "native-check", "duration_ms": 4, "requires": ["native"] },
+    { "id": "gpu-check", "duration_ms": 12, "requires": ["gpu"] },
+    { "id": "linux-check", "duration_ms": 15, "requires": ["linux"] },
+    { "id": "release-check", "duration_ms": 11, "requires": ["release"] },
+    { "id": "unit-tests", "duration_ms": 17 }
+  ],
+  "budget_ms": 18
+}
