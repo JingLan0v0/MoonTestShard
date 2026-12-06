@@ -1241,7 +1241,12 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
     improve(schedule, lower)
   }
-  if schedule.makespan > lower && relocate_chain(schedule, lower) {
+  // A successful two-hop transfer can expose another one. Keep both
+  // the number of attempts and the work within each attempt bounded.
+  for _ in 0..<4 {
+    if schedule.makespan <= lower || !relocate_chain(schedule, lower) {
+      break
+    }
     improve(schedule, lower)
   }
   if workers.length() == 2 &&

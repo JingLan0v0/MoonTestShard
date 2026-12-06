@@ -202,7 +202,7 @@ export function homogeneousFleetRequest(workerCount = 32) {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1], ['cross-pool-duration-granularity', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['relocation-chain', 0], ['repeated-relocation-chain', 0], ['two-runner-budget', 0], ['two-runner-budget-wide', 0], ['two-runner-budget-halves', 0], ['two-runner-budget-indexed', 0], ['overlapping-pools', 1], ['indivisible-pool', 1], ['indivisible-overlap', 1], ['duration-granularity', 1], ['pool-duration-granularity', 1], ['cross-pool-duration-granularity', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -294,6 +294,13 @@ export function verify({ check, file, fixture }) {
   const cappedPlan = check({ ...atLimit, budget_ms: 2906 });
   inspect(cappedPlan, atLimit);
   assert.deepEqual(cappedPlan.shards.map(shard => shard.estimated_ms), [2906, 2906]);
+  const repeatedChain = file('repeated-relocation-chain', 0);
+  assert.equal(repeatedChain.lower_bound_ms, 91000);
+  assert.equal(repeatedChain.makespan_ms, 93000);
+  assert.equal(repeatedChain.within_budget, true);
+  assert.deepEqual(repeatedChain.shards.map(shard => shard.estimated_ms), [92000, 88000, 93000]);
+  assert.ok(repeatedChain.shards[0].jobs.includes('package-build'));
+  assert.ok(repeatedChain.shards[0].jobs.includes('package-run'));
   const wideBudgetRequest = fixture('two-runner-budget-wide');
   const wideBudgetPlan = file('two-runner-budget-wide', 0);
   assert.equal(wideBudgetPlan.makespan_ms, 2907);
@@ -498,5 +505,5 @@ export function verify({ check, file, fixture }) {
   assert.ok(sparsePlan.shards[31].jobs.includes('pool-1-task-32768'));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 20, seededPartitionChecks: 12, reversedManifestChecks: 19, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length, tiedReceiverCapacityChecks: tiedCapacity.jobs.length, homogeneousFleetChecks: homogeneous.jobs.length };
+  return { fixtureFiles: 21, seededPartitionChecks: 12, reversedManifestChecks: 20, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, relocationChainMakespanMs: 25, repeatedRelocationChainMakespanMs: 93000, twoRunnerBudgetMs: 29, wideTwoRunnerBudgetMs: 2907, halvesTwoRunnerBudgetMs: 1303975, indexedTwoRunnerBudgetMs: 32079, granularIndexedBudgetMs: 3204241, pinnedResidueBudgetMs: 3367496, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, indivisibleOverlapLowerBoundMs: 70, granularityLowerBoundMs: 180000, poolGranularityLowerBoundMs: 180000, crossPoolGranularityLowerBoundMs: 180000, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length, repeatedEligibilityChecks: repeatedRequest.jobs.length, disjointPoolChecks: disjointRequest.jobs.length, sparseSmallMaskChecks: sparseRequest.jobs.length, tiedReceiverCapacityChecks: tiedCapacity.jobs.length, homogeneousFleetChecks: homogeneous.jobs.length };
 }
