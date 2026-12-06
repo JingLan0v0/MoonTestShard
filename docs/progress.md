@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.39
+
+Published on 2026-12-06. The release keeps duration granularity for batches that share the same eligible runners. One generated CI example with three GPU-only batches and a 1 ms job shared with a spare CPU runner improved the lower bound from 150,000 to 180,000 ms, matching the exact optimum. The assignment stayed the same. Across 64 independently enumerated small cases, 16 bounds tightened and every assignment stayed the same. The published fixture also checked a co-located batch and a 60,001 ms pinned job. An audit retry removes the previous timing report before checks. The CI adapter also refuses to overwrite receipt inputs. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47624035808) ran and audited three shards and produced the verified timing report.
+See [acceptance evidence](acceptance.md) for the tested source and install.
+
 # MoonTestShard 0.1.38
 
 Published on 2026-12-06. The dense subset transform now combines two runner bits per pass, with one final pass when the runner count is odd. A test compared all 6,240 table cells across four widths with direct subset sums. For 12 runners and 314 masks, the local Release planning median was 0.966 to 0.923 ms across 25 interleaved batches of 50 plans after 80 warmups. The odd-runner example, both sides of the dense threshold, 84 generated cases, wider controls, and the default CI matrix matched 0.1.37. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47623016008) ran and audited three shards and produced the verified timing report.

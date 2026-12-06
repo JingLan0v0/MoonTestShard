@@ -1,5 +1,20 @@
 # Verification evidence
 
+## Mooncakes 0.1.39 publication on 2026-12-06
+
+The release source was `a120e7ef47cad9c0969aabe0ab56c3468193eadb`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47624035789)
+passed on Windows and Ubuntu. All 48 files in the local archive matched
+the Git source. The full verification passed after clean extraction.
+
+The release keeps duration granularity for batches that share the same eligible runners. One generated CI example with three GPU-only batches and a 1 ms job shared with a spare CPU runner improved the lower bound from 150,000 to 180,000 ms, matching the exact optimum. The assignment stayed the same. Across 64 independently enumerated small cases, 16 bounds tightened and every assignment stayed the same. The published fixture also checked a co-located batch and a 60,001 ms pinned job. An audit retry removes the previous timing report before checks. The CI adapter also refuses to overwrite receipt inputs. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47624035808) ran and audited three shards and produced the verified timing report.
+
+The [public Mooncakes version](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.39) and [download](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.39.zip)
+matched the publisher archive and registry SHA-256 `a29a843f6476421d1d65c1237ea4ebd0112e7dc6ba38b015352371862c5c1f25`.
+Registry publication timestamp: 2026-12-06T07:42:09.844772+00:00.
+A fresh anonymous install passed in Debug and Release and matched every ZIP file.
+The archive README install command and documentation link both target this version.
+The installed consumer verified the tighter bound, the same budget outcome and group placement, and the nonmultiple pinned-job control.
+
 ## Mooncakes 0.1.38 publication on 2026-12-06
 
 The release source was `4338e4d6391aa5bb7a0a796085717fa04491ff2c`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47623015892)
