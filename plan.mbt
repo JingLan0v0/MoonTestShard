@@ -85,8 +85,14 @@ fn placements(
 }
 
 ///|
+priv struct PoolWork {
+  mut duration : Int32
+  mut batches : Int32
+}
+
+///|
 fn dense_workloads(
-  workloads : Map[UInt32, Int32],
+  workloads : Map[UInt32, PoolWork],
   worker_count : Int32,
 ) -> Array[Int32]? {
   // Keep the table small, and use it only when repeated scans cost more.
@@ -100,7 +106,7 @@ fn dense_workloads(
   }
   let totals = Array::make(size, 0)
   for mask in workloads.keys() {
-    totals[mask.reinterpret_as_int()] = workloads[mask]
+    totals[mask.reinterpret_as_int()] = workloads[mask].duration
   }
   // For each bit, add the subtotal from the mask with that bit cleared.
   // Once all bits are processed, totals[mask] includes every submask.
@@ -139,22 +145,35 @@ fn work_bound(
 
 ///|
 fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 {
-  let workloads : Map[UInt32, Int32] = Map([])
+  let workloads : Map[UInt32, PoolWork] = Map([])
+  let mut lower = 0
   for option in options {
     let mask = option.mask
-    workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
+    let workload = match workloads.get(mask) {
+      Some(entry) => entry
+      None => {
+        let entry : PoolWork = { duration: 0, batches: 0, }
+        workloads[mask] = entry
+        entry
+      }
+    }
+    // Within one mask, options are sorted from longest to shortest. If k
+    // batches share m runners, some runner must execute at least ceil(k/m).
+    workload.duration += option.batch.estimate
+    let per_runner = workload.batches / option.eligible.length() + 1
+    workload.batches += 1
+    lower = lower.max(per_runner * option.batch.estimate)
   }
   let totals = dense_workloads(workloads, worker_count)
   // Sparse queries repeatedly scan the same mask/duration pairs.
   let sparse : Array[(UInt32, Int32)] = []
   if totals is None {
     for mask in workloads.keys() {
-      sparse.push((mask, workloads[mask]))
+      sparse.push((mask, workloads[mask].duration))
     }
   }
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []
-  let mut lower = 0
   for mask in workloads.keys() {
     lower = lower.max(work_bound(mask, sparse, totals))
     // Fully flexible work can run outside any constrained pool.

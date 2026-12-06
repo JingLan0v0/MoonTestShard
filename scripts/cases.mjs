@@ -74,7 +74,7 @@ export function wideEligibilityRequest() {
 }
 
 export function verify({ check, file, fixture }) {
-  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['two-runner-budget', 0], ['overlapping-pools', 1]]) {
+  for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['tied-workers-split', 0], ['two-runner-budget', 0], ['overlapping-pools', 1], ['indivisible-pool', 1]]) {
     const request = fixture(name);
     const output = file(name, status);
     inspect(output, request);
@@ -163,6 +163,18 @@ export function verify({ check, file, fixture }) {
   assert.equal(overlapping.lower_bound_ms, 47);
   assert.equal(overlapping.makespan_ms, 47);
   assert.equal(overlapping.within_budget, false);
+  const indivisible = file('indivisible-pool', 1);
+  assert.equal(indivisible.lower_bound_ms, 80);
+  assert.equal(indivisible.makespan_ms, 80);
+  assert.equal(indivisible.within_budget, false);
+  const indivisibleRequest = fixture('indivisible-pool');
+  const withSmallJob = {
+    ...indivisibleRequest,
+    jobs: [...indivisibleRequest.jobs, { id: 'gpu-small', duration_ms: 5, requires: ['gpu'] }],
+  };
+  const mixedPool = check(withSmallJob, 1);
+  inspect(mixedPool, withSmallJob);
+  assert.equal(mixedPool.lower_bound_ms, 80);
   const over = file('over-budget', 1);
   assert.equal(over.lower_bound_ms, 75);
   assert.equal(over.within_budget, false);
@@ -195,5 +207,5 @@ export function verify({ check, file, fixture }) {
   assert.equal(widePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 11, seededPartitionChecks: 12, reversedManifestChecks: 10, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, twoRunnerBudgetMs: 29, overlappingLowerBoundMs: 47, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
+  return { fixtureFiles: 12, seededPartitionChecks: 12, reversedManifestChecks: 11, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, splitReceiversMakespanMs: 18, twoRunnerBudgetMs: 29, overlappingLowerBoundMs: 47, indivisibleLowerBoundMs: 80, denseEligibilityChecks: denseRequest.jobs.length, wideEligibilityChecks: wideRequest.jobs.length };
 }

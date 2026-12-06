@@ -1,0 +1,16 @@
+{
+  "workers": [
+    { "id": "cpu-a", "labels": ["cpu"] },
+    { "id": "cpu-b", "labels": ["cpu"] },
+    { "id": "gpu-a", "labels": ["gpu"] },
+    { "id": "gpu-b", "labels": ["gpu"] }
+  ],
+  "jobs": [
+    { "id": "cpu-lint", "duration_ms": 10, "requires": ["cpu"] },
+    { "id": "gpu-one", "duration_ms": 40, "requires": ["gpu"] },
+    { "id": "gpu-two", "duration_ms": 40, "requires": ["gpu"] },
+    { "id": "gpu-setup", "duration_ms": 20, "requires": ["gpu"], "group": "gpu-suite" },
+    { "id": "gpu-suite", "duration_ms": 20, "group": "gpu-suite" }
+  ],
+  "budget_ms": 70
+}
