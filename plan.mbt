@@ -115,17 +115,35 @@ fn dense_workloads(
     return None
   }
   let totals = Array::make(size, 0)
-  for mask in workloads.keys() {
-    totals[mask.reinterpret_as_int()] = workloads[mask].duration
+  for mask, workload in workloads {
+    totals[mask.reinterpret_as_int()] = workload.duration
   }
-  // For each bit, add the subtotal from the mask with that bit cleared.
-  // Once all bits are processed, totals[mask] includes every submask.
-  for worker in 0..<worker_count {
-    let bit = 1 << worker
-    for mask in bit..<size {
-      if (mask & bit) != 0 {
-        totals[mask] += totals[mask ^ bit]
+  // Process two runner bits per pass. Each group of four cells has the
+  // same other bits, so the both-set cell adds the other three subtotals.
+  for pair in 0..<(worker_count / 2) {
+    let step = 1 << (2 * pair)
+    let stride = step * 4
+    let mut start = 0
+    while start < size {
+      for lower in start..<(start + step) {
+        let first = lower + step
+        let second = first + step
+        let both = second + step
+        let neither = totals[lower]
+        let second_only = totals[second]
+        let first_sum = totals[first] + neither
+        totals[first] = first_sum
+        totals[second] = second_only + neither
+        totals[both] += first_sum + second_only
       }
+      start += stride
+    }
+  }
+  // With an odd runner count, the highest bit needs one final pass.
+  if worker_count % 2 == 1 {
+    let half = size / 2
+    for lower in 0..<half {
+      totals[lower + half] += totals[lower]
     }
   }
   Some(totals)
