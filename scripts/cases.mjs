@@ -32,6 +32,25 @@ function inspect(plan, request) {
   assert.ok(plan.lower_bound_ms <= plan.makespan_ms);
   assert.deepEqual(plan.estimated_jobs, request.jobs.filter(j => j.duration_ms === undefined).map(j => j.id).sort());
 }
+export function denseEligibilityRequest() {
+  const workerCount = 10;
+  const labels = Array.from({ length: workerCount }, (_, i) => 'tag-' + i);
+  const workers = labels.map((_, i) => ({
+    id: 'worker-' + i,
+    labels: labels.filter((_, bit) => bit !== i),
+  }));
+  const jobs = Array.from({ length: (1 << workerCount) - 1 }, (_, i) => {
+    // Requiring a tag removes exactly one worker from the eligible set.
+    const mask = i + 1;
+    return {
+      id: 'task-' + String(mask).padStart(4, '0'),
+      duration_ms: (mask & 0b111) === mask ? 400 : 1,
+      requires: labels.filter((_, bit) => (mask & (1 << bit)) === 0),
+    };
+  });
+  return { workers, jobs };
+}
+
 export function verify({ check, file, fixture }) {
   for (const [name, status] of [['parallel', 0], ['colocation', 0], ['over-budget', 1], ['rebalance', 0], ['exchange', 0], ['alternate-seed', 0], ['tied-workers', 0], ['overlapping-pools', 1]]) {
     const request = fixture(name);
@@ -105,7 +124,12 @@ export function verify({ check, file, fixture }) {
     const request = { workers, jobs, default_duration_ms: 20 };
     inspect(check(request), request);
   }
+  const denseRequest = denseEligibilityRequest();
+  const densePlan = check(denseRequest);
+  inspect(densePlan, denseRequest);
+  // Seven 400 ms jobs can run only within the same three workers.
+  assert.equal(densePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
   assert.equal(check({ workers: [{ id: 'idle' }], jobs: [] }).makespan_ms, 0);
   assert.match(check({ workers: [{ id: 'x' }, { id: 'x' }], jobs: [] }, 2), /duplicate worker/);
-  return { fixtureFiles: 9, seededPartitionChecks: 12, reversedManifestChecks: 8, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, overlappingLowerBoundMs: 47 };
+  return { fixtureFiles: 9, seededPartitionChecks: 12, reversedManifestChecks: 8, rebalancedMakespanMs: 18, exchangedMakespanMs: 27, alternateMakespanMs: 28, tiedWorkersMakespanMs: 14, overlappingLowerBoundMs: 47, denseEligibilityChecks: denseRequest.jobs.length };
 }

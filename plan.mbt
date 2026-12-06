@@ -85,12 +85,52 @@ fn placements(
 }
 
 ///|
-fn work_bound(mask : UInt32, workloads : Map[UInt32, Int32]) -> Int32 {
-  let mut work = 0
-  for candidate in workloads.keys() {
-    if (candidate & mask) == candidate {
-      work += workloads[candidate]
+fn dense_workloads(
+  workloads : Map[UInt32, Int32],
+  worker_count : Int32,
+) -> Array[Int32]? {
+  // Keep the table small, and use it only when repeated scans cost more.
+  if worker_count > 12 {
+    return None
+  }
+  let size = 1 << worker_count
+  let distinct = workloads.length()
+  if distinct * distinct < 2 * worker_count * size {
+    return None
+  }
+  let totals = Array::make(size, 0)
+  for mask in workloads.keys() {
+    totals[mask.reinterpret_as_int()] = workloads[mask]
+  }
+  // For each bit, add the subtotal from the mask with that bit cleared.
+  // Once all bits are processed, totals[mask] includes every submask.
+  for worker in 0..<worker_count {
+    let bit = 1 << worker
+    for mask in bit..<size {
+      if (mask & bit) != 0 {
+        totals[mask] += totals[mask ^ bit]
+      }
     }
+  }
+  Some(totals)
+}
+
+///|
+fn work_bound(
+  mask : UInt32,
+  workloads : Map[UInt32, Int32],
+  totals : Array[Int32]?,
+) -> Int32 {
+  let work = if totals is Some(dense) {
+    dense[mask.reinterpret_as_int()]
+  } else {
+    let mut sum = 0
+    for candidate in workloads.keys() {
+      if (candidate & mask) == candidate {
+        sum += workloads[candidate]
+      }
+    }
+    sum
   }
   let count = mask.popcnt()
   (work + count - 1) / count
@@ -103,11 +143,12 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
     let mask = option.mask
     workloads[mask] = workloads.get(mask).unwrap_or(0) + option.batch.estimate
   }
+  let totals = dense_workloads(workloads, worker_count)
   let pools : Array[UInt32] = []
   let constrained : Array[UInt32] = []
   let mut lower = 0
   for mask in workloads.keys() {
-    lower = lower.max(work_bound(mask, workloads))
+    lower = lower.max(work_bound(mask, workloads, totals))
     // Fully flexible work can run outside any constrained pool.
     if mask.popcnt() == worker_count {
       continue
@@ -128,7 +169,7 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
     pools.push(merged)
   }
   for mask in pools {
-    lower = lower.max(work_bound(mask, workloads))
+    lower = lower.max(work_bound(mask, workloads, totals))
   }
   // A light batch can connect a busy subpool to an otherwise idle runner.
   // Check overlapping mask pairs as well as the fully connected pools.
@@ -150,7 +191,7 @@ fn eligibility_bound(options : Array[Placement], worker_count : Int32) -> Int32 
         continue
       }
       checked[union] = true
-      lower = lower.max(work_bound(union, workloads))
+      lower = lower.max(work_bound(union, workloads, totals))
     }
   }
   lower
