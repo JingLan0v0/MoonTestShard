@@ -99,7 +99,11 @@ fn validate(request : Request) -> Unit raise PlanError {
     raise PlanError("invalid budget")
   }
   let workers : Map[String, Bool] = Map([])
-  let jobs : Map[String, Bool] = Map([])
+  let jobs : Map[String, Bool] = if request.jobs.length() >= 64 {
+    Map([], capacity=request.jobs.length())
+  } else {
+    Map([])
+  }
   for worker in request.workers {
     require_unique(workers, worker.id, "worker")
     validate_labels(worker.labels, "worker label")
