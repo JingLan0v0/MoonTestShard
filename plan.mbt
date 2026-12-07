@@ -1151,9 +1151,14 @@ fn fit_worker_budgets(schedule : Schedule, budget : Int32) -> Unit {
     fit_two_worker_budget(schedule, budget, 0, 1)
   } else {
     let connections = Array::make(schedule.loads.length(), 0U)
+    let mut excluded = 0U
     for option in schedule.options {
-      for worker in option.eligible {
-        connections[worker] = connections[worker] | option.mask
+      if option.eligible.length() > 2 {
+        excluded = excluded | option.mask
+      } else {
+        for worker in option.eligible {
+          connections[worker] = connections[worker] | option.mask
+        }
       }
     }
     for worker, current in schedule.loads {
@@ -1165,7 +1170,9 @@ fn fit_worker_budgets(schedule : Schedule, budget : Int32) -> Unit {
       let right = (pool & (pool - 1U)).ctz()
       // A batch eligible for either runner cannot also run outside the pair.
       // Both runners must have the same complete eligibility neighborhood.
-      if connections[left] == pool && connections[right] == pool {
+      if (pool & excluded) == 0U &&
+        connections[left] == pool &&
+        connections[right] == pool {
         fit_two_worker_budget(schedule, budget, left, right)
       }
     }

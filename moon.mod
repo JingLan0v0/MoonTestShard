@@ -1,6 +1,6 @@
 name = "JingLan0v0/testshard"
 
-version = "0.1.44"
+version = "0.1.45"
 
 repository = "https://github.com/JingLan0v0/MoonTestShard"
 
