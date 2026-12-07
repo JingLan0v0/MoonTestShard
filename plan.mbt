@@ -27,6 +27,7 @@ fn group_jobs(jobs : Array[Job], default_duration : Int32) -> Array[Batch] {
 ///|
 priv struct Placement {
   batch : Batch
+  order : Int32
   eligible : Array[Int32]
   mask : UInt32
 }
@@ -49,7 +50,7 @@ fn placements(
   // The candidate lists are shared read-only within this plan.
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let result : Array[Placement] = []
-  for batch in batches {
+  for order, batch in batches {
     let mut mask = all_workers
     for job in batch.jobs {
       for label in job.requires {
@@ -78,7 +79,7 @@ fn placements(
         indices
       }
     }
-    result.push({ batch, eligible, mask, })
+    result.push({ batch, order, eligible, mask, })
   }
   result.sort_by((a, b) => {
     let limit = a.eligible.length().compare(b.eligible.length())
@@ -89,7 +90,7 @@ fn placements(
     if duration != 0 {
       return duration
     }
-    a.batch.jobs[0].id.compare(b.batch.jobs[0].id)
+    a.order.compare(b.order)
   })
   result
 }
@@ -1265,7 +1266,7 @@ pub fn plan(request : Request) -> Plan raise PlanError {
       if duration != 0 {
         duration
       } else {
-        a.batch.jobs[0].id.compare(b.batch.jobs[0].id)
+        a.order.compare(b.order)
       }
     })
     let alternative = assign(duration_first, workers.length())
