@@ -1,5 +1,13 @@
 # Verification evidence
 
+## Mooncakes 0.1.46 publication on 2026-12-07
+
+Scheduling ties use each batch position after sorting job identifiers once. Exact reports matched 0.1.45 on 220 tie-heavy cases, including reversed job and runner lists. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47782511970) ran three shards and audited four checks.
+
+The release source `e077a0239bbbd3b5f32d67832d91cf2dcf1198ea` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47782512052).
+The verified [50-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.46.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.46)
+and registry SHA-256 `3151c86e27a48de77908c454ad6cbacb273dd8647cb13974987d02e5d625254c`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.45 publication on 2026-12-07
 
 Two-runner budget discovery collects broad eligibility masks in one pass and excludes runners that belong to a broader pool. All 3,000 comparison reports and budget decisions matched 0.1.44 and the existing independent enumerator. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47778789870) ran three shards and audited four checks.

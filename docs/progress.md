@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.46
+
+Published on 2026-12-07. Scheduling ties use each batch position after sorting job identifiers once. Exact reports matched 0.1.45 on 220 tie-heavy cases, including reversed job and runner lists. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47782511970) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.45
 
 Published on 2026-12-07. Two-runner budget discovery collects broad eligibility masks in one pass and excludes runners that belong to a broader pool. All 3,000 comparison reports and budget decisions matched 0.1.44 and the existing independent enumerator. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47778789870) ran three shards and audited four checks.
