@@ -1,5 +1,13 @@
 # Verification evidence
 
+## Mooncakes 0.1.45 publication on 2026-12-07
+
+Two-runner budget discovery collects broad eligibility masks in one pass and excludes runners that belong to a broader pool. All 3,000 comparison reports and budget decisions matched 0.1.44 and the existing independent enumerator. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47778789870) ran three shards and audited four checks.
+
+The release source `9dfcd4a7437cbaf939504140b853be3b38ef6b3e` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47778788704).
+The verified [50-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.45.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.45)
+and registry SHA-256 `59b55793de97d57deaa35ac8173b894e552f8f09d6fdfa77e01d810adc75c325`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.44 publication on 2026-12-06
 
 The release source was `35da3ab27f0cecb138987b92885e07807b4f30a4`. Its [GitHub Actions run](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47632790614)

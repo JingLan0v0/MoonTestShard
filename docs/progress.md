@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.45
+
+Published on 2026-12-07. Two-runner budget discovery collects broad eligibility masks in one pass and excludes runners that belong to a broader pool. All 3,000 comparison reports and budget decisions matched 0.1.44 and the existing independent enumerator. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47778789870) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.44
 
 Published on 2026-12-06. The budget planner can reuse the bounded two-runner solver for disconnected two-runner components. One Linux and Windows fixture now meets its 29,000 ms budget after previously reporting a 31,000 ms plan. Enumeration confirmed the optimum of 29,000 ms and the separate Windows shard retained its 12,000 ms load. All 3,000 generated budget decisions matched an independent exhaustive check, with 17 previously missed feasible budgets. The unchanged connected-fleet control with 16 runners and 1,024 jobs took 10.812 to 10.786 ms including JSON decoding across 25 alternating batches after 80 warmups. History replay rejects repeated paths to the same canonical report and accepts distinct files with equal content. The Windows directory alias, unchanged matrix output on errors and independent samples were verified. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47632790615) ran and audited three shards and produced the verified timing report.
