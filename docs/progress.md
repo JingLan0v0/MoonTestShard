@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.47
+
+Published on 2026-12-07. Large job sets reserve identifier-validation table capacity before planning. All 369 local baseline comparisons matched 0.1.46. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47834783091) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # 本地候选 0.1.47
 
 2026-12-07 完成本地测量、回归和离线包预检。代码提交为 0ff889eda288b8f28c2ae6caea158ca69be5bc95。见 [本轮验证记录](local-optimization-2026-12-07.md)。远端上一发布版本为 0.1.46。

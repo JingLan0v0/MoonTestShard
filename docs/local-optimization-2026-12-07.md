@@ -1,5 +1,7 @@
 # 本地优化验证记录
 
+> This file records the local stage before upload. The subsequent publication is recorded in [acceptance evidence](acceptance.md).
+
 记录日期为 2026-12-07。
 
 ## 基线与当前候选

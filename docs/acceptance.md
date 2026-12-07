@@ -1,5 +1,13 @@
 # Verification evidence
 
+## Mooncakes 0.1.47 publication on 2026-12-07
+
+Large job sets reserve identifier-validation table capacity before planning. All 369 local baseline comparisons matched 0.1.46. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47834783091) ran three shards and audited four checks.
+
+The release source `0c4b42a2c25bb28a389e725e5a8e3b1ff697f128` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47834782868).
+The verified [51-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.47.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.47)
+and registry SHA-256 `2d99764126e6d250269709892d1ed3ce710823b0ccc9790031bc6c53314e665c`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.46 publication on 2026-12-07
 
 Scheduling ties use each batch position after sorting job identifiers once. Exact reports matched 0.1.45 on 220 tie-heavy cases, including reversed job and runner lists. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47782511970) ran three shards and audited four checks.
