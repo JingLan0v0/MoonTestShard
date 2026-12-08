@@ -1,5 +1,13 @@
 # Verification evidence
 
+## Mooncakes 0.1.48 publication on 2026-12-08
+
+Placement preparation allocates its result array once while preserving eligibility and deterministic order. All 400 local baseline comparisons matched 0.1.47. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47971540176) ran three shards and audited four checks.
+
+The release source `618225deb25d545f27ba75d53cef11efb31ee6c3` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47971540059).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.48.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.48)
+and registry SHA-256 `d22f58bca4554ee2f060c1dfc0191554944e0eb1aa51e7c3808c63d3267ed96c`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.47 publication on 2026-12-07
 
 Large job sets reserve identifier-validation table capacity before planning. All 369 local baseline comparisons matched 0.1.46. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47834783091) ran three shards and audited four checks.

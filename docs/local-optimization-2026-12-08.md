@@ -1,5 +1,7 @@
 # Local optimization verification: MoonTestShard 0.1.48
 
+> This file records the local stage before upload. The subsequent publication is recorded in [acceptance evidence](acceptance.md).
+
 Date: 2026-12-08. This section records local checks before publication. Online publication is tracked separately in acceptance.md.
 
 Placement preparation uses one preallocated result array. Every batch still intersects all label requirements, reports the same first infeasible batch and uses the original sorting and tie breakers.

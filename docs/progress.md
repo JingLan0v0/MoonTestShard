@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.48
+
+Published on 2026-12-08. Placement preparation allocates its result array once while preserving eligibility and deterministic order. All 400 local baseline comparisons matched 0.1.47. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47971540176) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.47
 
 Published on 2026-12-07. Large job sets reserve identifier-validation table capacity before planning. All 369 local baseline comparisons matched 0.1.46. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47834783091) ran three shards and audited four checks.
