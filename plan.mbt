@@ -49,8 +49,7 @@ fn placements(
   }
   // The candidate lists are shared read-only within this plan.
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
-  let result : Array[Placement] = []
-  for order, batch in batches {
+  let result = batches.mapi((order, batch) => {
     let mut mask = all_workers
     for job in batch.jobs {
       for label in job.requires {
@@ -79,8 +78,8 @@ fn placements(
         indices
       }
     }
-    result.push({ batch, order, eligible, mask, })
-  }
+    { batch, order, eligible, mask, }
+  })
   result.sort_by((a, b) => {
     let limit = a.eligible.length().compare(b.eligible.length())
     if limit != 0 {
