@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.51
+
+Published on 2026-12-08. Heterogeneous placement caches the current best worker load and skips comparing the first eligible worker with itself. Strict tie handling, eligibility and deterministic plans are unchanged. All 256 seeded baseline comparisons matched 0.1.50. On the same 1024-job/32-worker input, two 21-batch core measurements changed from 0.265685 to 0.254200 ms and from 0.273513 to 0.256931 ms per plan (about 4.3% and 6.1% faster). Actual CLI comparisons were byte-identical; small end-to-end timing differences do not establish a stable CLI speedup. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48003845289) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.50
 
 Published on 2026-12-08. Removed 77 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47983537218) ran three shards and audited four checks.

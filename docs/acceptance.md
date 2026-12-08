@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.51 publication on 2026-12-08
+
+Heterogeneous placement caches the current best worker load and skips comparing the first eligible worker with itself. Strict tie handling, eligibility and deterministic plans are unchanged. All 256 seeded baseline comparisons matched 0.1.50. On the same 1024-job/32-worker input, two 21-batch core measurements changed from 0.265685 to 0.254200 ms and from 0.273513 to 0.256931 ms per plan (about 4.3% and 6.1% faster). Actual CLI comparisons were byte-identical; small end-to-end timing differences do not establish a stable CLI speedup. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48003845289) ran three shards and audited four checks.
+
+The release source `6e889c11e2150a9c96e27ed81aabb3bb7b271e14` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48003845183).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.51.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.51) and registry SHA-256 `89c51be1b29c1b8a2f898d6715af8a02d84679050d6e07b21b5d2910fdd36a34`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.50 publication on 2026-12-08
 
 Removed 77 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47983537218) ran three shards and audited four checks.
