@@ -1199,6 +1199,7 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   let lower = largest
     .max((total + workers.length() - 1) / workers.length())
     .max(eligibility_lower)
+  let lower_bound = round_bound(lower, granularity).max(rounded_pools)
   let first = if workers.length() >= 16 &&
     options.length() >= 128 &&
     options[0].eligible.length() == workers.length() {
@@ -1206,7 +1207,7 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   } else {
     assign(options, workers.length())
   }
-  let (preferred, alternate) = if first.makespan > lower &&
+  let (preferred, alternate) = if first.makespan > lower_bound &&
     options.length() > 1 &&
     options[0].eligible.length() !=
     options[options.length() - 1].eligible.length() {
@@ -1228,9 +1229,9 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   } else {
     (first, None)
   }
-  improve(preferred, lower)
-  let schedule = if preferred.makespan > lower && alternate is Some(other) {
-    improve(other, lower)
+  improve(preferred, lower_bound)
+  let schedule = if preferred.makespan > lower_bound && alternate is Some(other) {
+    improve(other, lower_bound)
     if other.makespan < preferred.makespan {
       other
     } else {
@@ -1239,14 +1240,16 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   } else {
     preferred
   }
-  if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
-    improve(schedule, lower)
+  if schedule.makespan > lower_bound &&
+    relieve_tied_workers(schedule, lower_bound) {
+    improve(schedule, lower_bound)
   }
   for _ in 0..<4 {
-    if schedule.makespan <= lower || !relocate_chain(schedule, lower) {
+    if schedule.makespan <= lower_bound ||
+      !relocate_chain(schedule, lower_bound) {
       break
     }
-    improve(schedule, lower)
+    improve(schedule, lower_bound)
   }
   if request.budget_ms is Some(budget) &&
     budget >= lower &&
@@ -1254,7 +1257,6 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     fit_worker_budgets(schedule, budget)
   }
   let makespan = schedule.makespan
-  let lower_bound = round_bound(lower, granularity).max(rounded_pools)
   {
     shards: make_shards(schedule, workers),
     estimated_jobs: jobs

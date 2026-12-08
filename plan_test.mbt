@@ -114,3 +114,96 @@ test "label validation preserves short lists and the first invalid label" {
     }
   }
 }
+
+///|
+test "rounded bound keeps uniform 993-job plan optimal and deterministic" {
+  let mut source = "{\"workers\":["
+  for i in 0..<31 {
+    if i > 0 {
+      source += ","
+    }
+    source += "{\"id\":\"w" + i.to_string() + "\"}"
+  }
+  source += "],\"jobs\":["
+  for i in 0..<993 {
+    if i > 0 {
+      source += ","
+    }
+    source += "{\"id\":\"j" + i.to_string() + "\",\"duration_ms\":1000}"
+  }
+  source += "]}"
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let first = @testshard.plan(request)
+  let second = @testshard.plan(request)
+  assert_eq(first.makespan_ms, 33000)
+  assert_eq(first.lower_bound_ms, 33000)
+  assert_eq(first.shards.length(), 31)
+  let seen : Map[String, Bool] = Map([])
+  let mut widest = 0
+  for shard in first.shards {
+    widest = widest.max(shard.jobs.length())
+    for job in shard.jobs {
+      assert_true(!seen.contains(job))
+      seen[job] = true
+    }
+  }
+  assert_eq(seen.length(), 993)
+  assert_eq(widest, 33)
+  assert_eq(second.makespan_ms, first.makespan_ms)
+  assert_eq(second.shards.length(), first.shards.length())
+  for i, shard in first.shards {
+    assert_eq(second.shards[i].jobs, shard.jobs)
+  }
+}
+
+///|
+test "rounding gap reaches the rounded bound with every job assigned once" {
+  let source =
+    #|{"workers":[{"id":"a"},{"id":"b"},{"id":"c"}],"jobs":[{"id":"j1","duration_ms":2000},{"id":"j2","duration_ms":2000},{"id":"j3","duration_ms":1000},{"id":"j4","duration_ms":1000},{"id":"j5","duration_ms":1000}]}
+  let result = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(source)),
+  )
+  assert_eq(result.makespan_ms, 3000)
+  assert_eq(result.lower_bound_ms, 3000)
+  let seen : Map[String, Bool] = Map([])
+  for shard in result.shards {
+    for job in shard.jobs {
+      assert_true(!seen.contains(job))
+      seen[job] = true
+    }
+  }
+  assert_eq(seen.length(), 5)
+}
+
+///|
+test "bound pruning keeps improvement, divisibility and label controls stable" {
+  let improvement =
+    #|{"workers":[{"id":"a"},{"id":"b"}],"jobs":[{"id":"a1","duration_ms":8},{"id":"b1","duration_ms":7},{"id":"c1","duration_ms":6},{"id":"d1","duration_ms":6},{"id":"e1","duration_ms":5}]}
+  let improved = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(improvement)),
+  )
+  assert_eq(improved.makespan_ms, 17)
+  assert_eq(improved.lower_bound_ms, 16)
+  let divisible =
+    #|{"workers":[{"id":"a"},{"id":"b"}],"jobs":[{"id":"j1","duration_ms":1000},{"id":"j2","duration_ms":1000},{"id":"j3","duration_ms":1000},{"id":"j4","duration_ms":1000}]}
+  let divided = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(divisible)),
+  )
+  assert_eq(divided.makespan_ms, 2000)
+  assert_eq(divided.lower_bound_ms, 2000)
+  let pinned =
+    #|{"workers":[{"id":"gpu","labels":["gpu"]},{"id":"cpu"}],"jobs":[{"id":"g1","duration_ms":100,"requires":["gpu"],"group":"gpu suite"},{"id":"g2","duration_ms":100,"requires":["gpu"],"group":"gpu suite"},{"id":"x","duration_ms":50}]}
+  let labelled = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(pinned)),
+  )
+  assert_eq(labelled.makespan_ms, 200)
+  assert_eq(labelled.lower_bound_ms, 200)
+  let budgeted =
+    #|{"workers":[{"id":"a"},{"id":"b"}],"jobs":[{"id":"j1","duration_ms":1000},{"id":"j2","duration_ms":1000},{"id":"j3","duration_ms":1000}],"budget_ms":1750}
+  let budget = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(budgeted)),
+  )
+  assert_eq(budget.makespan_ms, 2000)
+  assert_eq(budget.lower_bound_ms, 2000)
+  assert_eq(budget.within_budget, Some(false))
+}
