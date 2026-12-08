@@ -37,7 +37,6 @@ fn placements(
   batches : Array[Batch],
   workers : Array[Worker],
 ) -> Array[Placement] raise PlanError {
-  // A worker occupies one bit. A batch must satisfy every job's labels.
   let label_workers : Map[String, UInt32] = Map([])
   let mut all_workers = 0U
   for i, worker in workers {
@@ -47,7 +46,6 @@ fn placements(
       label_workers[label] = label_workers.get(label).unwrap_or(0U) | bit
     }
   }
-  // The candidate lists are shared read-only within this plan.
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let result = batches.mapi((order, batch) => {
     let mut mask = all_workers
@@ -68,7 +66,6 @@ fn placements(
       Some(indices) => indices
       None => {
         let indices : Array[Int32] = []
-        // Take the lowest set bit first to preserve runner tie-break order.
         let mut remaining = mask
         while remaining != 0U {
           indices.push(remaining.ctz())
@@ -106,7 +103,6 @@ fn dense_workloads(
   workloads : Map[UInt32, PoolWork],
   worker_count : Int32,
 ) -> Array[Int32]? {
-  // Keep the table small, and use it only when repeated scans cost more.
   if worker_count > 12 {
     return None
   }
@@ -119,8 +115,6 @@ fn dense_workloads(
   for mask, workload in workloads {
     totals[mask.reinterpret_as_int()] = workload.duration
   }
-  // Process two runner bits per pass. Each group of four cells has the
-  // same other bits, so the both-set cell adds the other three subtotals.
   for pair in 0..<(worker_count / 2) {
     let step = 1 << (2 * pair)
     let stride = step * 4
@@ -140,7 +134,6 @@ fn dense_workloads(
       start += stride
     }
   }
-  // With an odd runner count, the highest bit needs one final pass.
   if worker_count % 2 == 1 {
     let half = size / 2
     for lower in 0..<half {
@@ -169,8 +162,6 @@ fn sparse_workloads(
     }
     return { entries, ends_by_count: [], }
   }
-  // Entry ranges are ordered by cardinality. A query only needs the
-  // prefix whose masks have at most as many workers as the query mask.
   let ends_by_count = Array::make(worker_count + 1, 0)
   for mask in workloads.keys() {
     ends_by_count[mask.popcnt()] += 1
@@ -199,8 +190,6 @@ fn work_bound(
   let work = if totals is Some(dense) {
     dense[mask.reinterpret_as_int()]
   } else if count <= 5 && (1 << count) * 4 <= sparse.entries.length() {
-    // Keep hash lookups to at most 31 per query. A contiguous scan is
-    // less expensive when there are few sparse entries or more workers.
     let mut sum = 0
     let mut subset = mask
     while subset != 0U {
@@ -215,7 +204,6 @@ fn work_bound(
       (sparse.entries.length(), 0)
     } else {
       let exact = workloads.get(mask).map(workload => workload.duration)
-      // An equal-size subset can only be the mask itself.
       (sparse.ends_by_count[count - 1], exact.unwrap_or(0))
     }
     let mut sum = exact
@@ -253,7 +241,6 @@ fn pool_durations(
   if has_multi_worker_pool {
     for option in options {
       let pool = by_worker[option.eligible[0]]
-      // Fully flexible batches can span distinct pools or unused workers.
       if pool >= 0 && (option.mask & pools[pool]) == option.mask {
         durations[pool].push(option.batch.estimate)
       }
@@ -285,7 +272,6 @@ fn pool_bounds(
       lower = lower.max(per_runner * durations[i])
     }
   }
-  // Only the work forced into this pool needs to be a multiple of its GCD.
   (lower, round_bound(lower, granularity))
 }
 
@@ -298,13 +284,9 @@ fn eligibility_bound(
   if options.is_empty() || worker_count == 1 {
     return (total, 0)
   }
-  // Placements are ordered by increasing eligible worker count. If the
-  // first fits every worker, all batches share the same unrestricted mask.
   if options[0].eligible.length() == worker_count {
     let mut lower = (total + worker_count - 1) / worker_count
     let ranks = (options.length() + worker_count - 1) / worker_count
-    // Within a rank the longest batch comes first. The global granularity
-    // already rounds this full fleet's bound in the final report.
     for rank in 0..<ranks {
       lower = lower.max(
         (rank + 1) * options[rank * worker_count].batch.estimate,
@@ -332,8 +314,6 @@ fn eligibility_bound(
     if workload.granularity != 1 && workload.granularity != duration {
       workload.granularity = duration_gcd(workload.granularity, duration)
     }
-    // Within one mask, options are sorted from longest to shortest. If k
-    // batches share m runners, some runner must execute at least ceil(k/m).
     workload.duration += duration
     let per_runner = workload.batches / option.eligible.length() + 1
     workload.batches += 1
@@ -352,18 +332,14 @@ fn eligibility_bound(
     let count = mask.popcnt()
     lower = lower.max(work_bound(mask, sparse, totals, workloads))
     if count > 1 && workload.batches > count && workload.granularity > 1 {
-      // Round only the work with this exact mask. A different mask's
-      // batches might have durations outside this cohort's granularity.
       let average = (workload.duration + count - 1) / count
       rounded_pools = rounded_pools.max(
         round_bound(average, workload.granularity),
       )
     }
-    // Fully flexible work can run outside any constrained pool.
     if count == worker_count {
       continue
     }
-    // A singleton cannot overlap another mask without being a subset.
     if count > 1 {
       constrained.push(mask)
     }
@@ -388,8 +364,6 @@ fn eligibility_bound(
     lower = lower.max(pool_lower)
     rounded_pools = rounded_pools.max(rounded)
   }
-  // A light batch can connect a busy subpool to an otherwise idle runner.
-  // Check overlapping mask pairs as well as the fully connected pools.
   let checked : Map[UInt32, Bool] = Map([])
   let mut remaining_pairs = 512
   for i, left in constrained {
@@ -448,8 +422,6 @@ fn assign_homogeneous(
 ) -> Schedule {
   let worker_of : Array[Int32] = []
   let loads = Array::make(worker_count, 0)
-  // Leaves represent runners. Each internal node stores the lightest
-  // runner in its subtree, with runner index breaking equal loads.
   let tree = FixedArray::make(worker_count * 2, 0)
   fn winner(left : Int32, right : Int32) -> Int32 {
     let left_load = loads[left]
@@ -499,7 +471,6 @@ fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
       arrivals.push(i)
     }
   }
-  // Limit the search in large manifests while retaining deterministic order.
   let pair_budget = 2048
   let mut evaluated = 0
   let mut best = schedule.makespan
@@ -519,8 +490,6 @@ fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
       if delta <= 0 || (outgoing.mask & (1U << destination)) == 0U {
         continue
       }
-      // The destination's load increases, so other_max remains a valid
-      // baseline even when that load is the old second-largest one.
       let candidate = other_max
         .max(loads[busiest] - delta)
         .max(loads[destination] + delta)
@@ -543,7 +512,6 @@ fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
 ///|
 fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
   let loads = schedule.loads
-  // Each pass tries a move first, then a bounded exchange if moves stall.
   for _ in 0..<16 {
     if schedule.makespan <= lower_bound {
       break
@@ -558,7 +526,6 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
         other_max = other_max.max(loads[i])
       }
     }
-    // A move or exchange cannot strictly lower tied maximum loads.
     if other_max == schedule.makespan {
       break
     }
@@ -640,7 +607,6 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
     } else if second < 0 {
       second = worker
     } else {
-      // Relocating two batches cannot lower three or more tied peaks.
       return false
     }
   }
@@ -687,8 +653,6 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
         .max(peak - outgoing.batch.estimate)
         .max(peak - partner.batch.estimate)
       let combined = outgoing.batch.estimate + partner.batch.estimate
-      // A shared receiver cannot be lighter than either batch's own
-      // lightest eligible receiver. Keep counting all considered pairs.
       if baseline.max(first_load.max(second_load) + combined) < best {
         let mut shared = outgoing.mask & partner.mask & excluded.lnot()
         while shared != 0U {
@@ -701,8 +665,6 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
           }
         }
       }
-      // Prefer the existing shared-receiver move. For distinct receivers,
-      // at most one batch needs its second choice to avoid a conflict.
       if relocation is None &&
         split_best > lower_bound &&
         baseline
@@ -781,7 +743,6 @@ fn relocate_chain(schedule : Schedule, lower_bound : Int32) -> Bool {
   if departures.is_empty() || releases.is_empty() {
     return false
   }
-  // The intermediate runner can become lighter. Exclude its old load.
   let unaffected = Array::makei(loads.length(), middle => {
     let mut maximum = 0
     for worker, load in loads {
@@ -857,8 +818,6 @@ impl BudgetParents for FixedArray[Int32] with fn remember(
   if self[total] != 0 {
     return false
   }
-  // Indexed sums fit in 16 bits. Batch indices are below the 1,024-job
-  // limit, so store their one-based values above the sum and reserve zero.
   self[total] = ((batch + 1) << 16) | previous
   true
 }
@@ -906,8 +865,6 @@ fn choose_budget_subset(
   if minimum == 0 {
     return Found
   }
-  // Every reachable sum is a multiple of the flexible batches' GCD.
-  // Rounded endpoints retain exactly the same set of feasible sums.
   let unit = granularity.max(1)
   let last = maximum / unit
   if last < 65536 {
@@ -937,7 +894,6 @@ fn[Parents : BudgetParents] search_budget_subset(
   let mut target = 0
   for i, index in flexible {
     let duration = options[index].batch.estimate / unit
-    // Only extend totals from before this batch, so it can be selected once.
     let previous_count = reachable.length()
     for j in 0..<previous_count {
       if remaining == 0 {
@@ -1000,7 +956,6 @@ fn choose_budget_halves(
   maximum : Int32,
   chosen : Array[Int32],
 ) -> Bool {
-  // The caller limits each half to 14 batches, at most 16,384 subsets.
   let split = flexible.length() / 2
   let right_count = flexible.length() - split
   let left = half_subsets(options, flexible, 0, split, maximum)
@@ -1076,8 +1031,6 @@ fn fit_two_worker_budget(
   }
   let minimum = (total - budget - loads[0]).max(0)
   let maximum = budget - loads[0]
-  // Only flexible batches can change the first runner's load. Their
-  // combined duration must be a multiple of their common divisor.
   if round_bound(minimum, granularity) > maximum {
     return
   }
@@ -1101,12 +1054,8 @@ fn fit_two_worker_budget(
     }
   }
   let found = if flexible.length() <= 16 {
-    // At most 2^16 complete assignments, with early pruning on each load.
     visit(0, loads[0], loads[1])
   } else {
-
-    // Keep existing solutions and skip a second search if the first one
-    // already established that no subset can fit.
     match
       choose_budget_subset(
         schedule.options,
@@ -1168,8 +1117,6 @@ fn fit_worker_budgets(schedule : Schedule, budget : Int32) -> Unit {
       }
       let left = pool.ctz()
       let right = (pool & (pool - 1U)).ctz()
-      // A batch eligible for either runner cannot also run outside the pair.
-      // Both runners must have the same complete eligibility neighborhood.
       if (pool & excluded) == 0U &&
         connections[left] == pool &&
         connections[right] == pool {
@@ -1277,7 +1224,6 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   } else {
     (first, None)
   }
-  // The shorter greedy result may stop at a worse local optimum.
   improve(preferred, lower)
   let schedule = if preferred.makespan > lower && alternate is Some(other) {
     improve(other, lower)
@@ -1292,8 +1238,6 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   if schedule.makespan > lower && relieve_tied_workers(schedule, lower) {
     improve(schedule, lower)
   }
-  // A successful two-hop transfer can expose another one. Keep both
-  // the number of attempts and the work within each attempt bounded.
   for _ in 0..<4 {
     if schedule.makespan <= lower || !relocate_chain(schedule, lower) {
       break
@@ -1306,8 +1250,6 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     fit_worker_budgets(schedule, budget)
   }
   let makespan = schedule.makespan
-  // Leave search thresholds unchanged. A reported finish time is a multiple
-  // of the granularity because each runner executes whole batches.
   let lower_bound = round_bound(lower, granularity).max(rounded_pools)
   {
     shards: make_shards(schedule, workers),

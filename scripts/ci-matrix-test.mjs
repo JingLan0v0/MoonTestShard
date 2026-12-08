@@ -208,7 +208,6 @@ function verifyOriginalManifestWithHistory() {
   const base = realpathSync(tmpdir());
   const folder = mkdtempSync(path.join(base, 'moonbit-shard-strict-manifest-'));
   try {
-    // Build the real adapter in an isolated project with an editable manifest.
     const sources = [
       'moon.mod', 'moon.pkg', 'model.mbt', 'plan.mbt', 'request.mbt',
       'cmd/main/moon.pkg', 'cmd/main/main.mbt', 'cmd/main/host.mbt',

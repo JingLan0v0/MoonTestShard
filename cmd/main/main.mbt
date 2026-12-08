@@ -8,8 +8,6 @@ fn main {
     )
     return
   }
-  // The history adapter sends estimates on stdin and gives the original
-  // manifest its own read, so its size and UTF-8 checks remain unchanged.
   let history = args.length() == 2 &&
     args[0] == "--timing-overrides" &&
     !args[1].has_prefix("-")

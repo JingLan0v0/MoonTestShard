@@ -53,7 +53,6 @@ const checks = new Map([
 ]);
 
 function orderedJobs(jobs) {
-  // Co-location says where to run tasks. Consumers still own their step order.
   for (const [first, next] of suiteOrder) {
     assert.equal(jobs.includes(first), jobs.includes(next), 'co-located checks split');
   }
@@ -75,7 +74,6 @@ function sourceIsInteger(source) {
   const digits = whole + fraction;
   let end = digits.length;
   while (end > 0 && digits[end - 1] === '0') end--;
-  // The exponent must move the decimal point past the last nonzero digit.
   return end === 0 || Number(exponent) >= end - whole.length;
 }
 
@@ -151,7 +149,6 @@ function applyHistory(input, historyFiles) {
     values.sort((a, b) => a - b);
     const left = values[Math.floor((values.length - 1) / 2)];
     const right = values[Math.floor(values.length / 2)];
-    // Keep the original samples. Only the estimate must fit the planner limits.
     const median = Math.round(left + (right - left) / 2);
     job.duration_ms = Math.min(maxEstimateMs, Math.max(1, median));
     estimates.set(job.id, job.duration_ms);
@@ -284,7 +281,6 @@ function audit(plan, folder) {
 
 function location(name) {
   if (existsSync(name)) return realpathSync.native(name);
-  // An absent report may still sit below an existing directory alias.
   const parent = path.dirname(name);
   if (parent === name) return path.resolve(name);
   return path.join(location(parent), path.basename(name));
@@ -317,7 +313,6 @@ switch (process.argv[2]) {
   }
   case 'run': {
     const worker = process.env.MOON_SHARD_WORKER;
-    // A failed retry must not leave the previous success in this output slot.
     rmSync(shardReceipt(worker), { force: true });
     execute(worker, JSON.parse(process.env.MOON_SHARD_CHECKS || 'null'));
     break;
@@ -326,7 +321,6 @@ switch (process.argv[2]) {
     const file = process.env.MOON_SHARD_TIMING_REPORT || path.join(root, '_build', 'shard-timings.json');
     const receipts = process.env.MOON_SHARD_RECEIPT_DIR;
     auditOutput(file, receipts);
-    // Clear the generated output slot before validating a new attempt.
     rmSync(file, { force: true });
     assert.ok(receipts, 'receipt directory required');
     const plan = JSON.parse(process.env.MOON_SHARD_MATRIX || 'null');

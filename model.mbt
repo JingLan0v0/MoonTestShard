@@ -73,7 +73,6 @@ fn validate_labels(
     raise PlanError(kind + " accepts at most 16 labels")
   }
   if count <= 1 {
-    // No duplicate is possible, but the single label still needs validation.
     if count == 1 && !valid_name(labels[0]) {
       raise PlanError("invalid or duplicate " + kind + ": " + labels[0])
     }

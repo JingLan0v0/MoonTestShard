@@ -65,7 +65,6 @@ fn job_from_json(
     None => None
   }
   let original = obj.get("duration_ms")
-  // The history adapter has always filled a measured null duration.
   let duration = if estimate is Some(_) && original is Some(Null) {
     None
   } else {

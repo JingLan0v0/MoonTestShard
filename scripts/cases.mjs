@@ -40,7 +40,6 @@ export function denseEligibilityRequest() {
     labels: labels.filter((_, bit) => bit !== i),
   }));
   const jobs = Array.from({ length: (1 << workerCount) - 1 }, (_, i) => {
-    // Requiring a tag removes exactly one worker from the eligible set.
     const mask = i + 1;
     return {
       id: 'task-' + String(mask).padStart(4, '0'),
@@ -59,7 +58,6 @@ export function wideEligibilityRequest() {
     labels: labels.filter((_, bit) => bit !== i),
   }));
   const busyPool = (1 << 0) | (1 << 8) | (1 << 15);
-  // Include all seven nonempty subsets of the three busy workers.
   const masks = new Set([1, 256, 257, 32768, 32769, 33024, busyPool]);
   const largestMask = (1 << workerCount) - 1;
   for (let i = 0; masks.size < 1024; i++) {
@@ -104,8 +102,6 @@ export function sparseSmallMasksRequest() {
   const labels = Array.from({ length: poolSize }, (_, i) => 'except-' + i);
   const workers = [];
   const jobs = [];
-  // Every one- and two-runner mask, then enough three-runner masks to
-  // reach the maximum job count with 1,024 distinct eligibility sets.
   const masks = new Set();
   for (let first = 0; first < poolSize; first++) {
     masks.add(1 << first);
@@ -147,7 +143,6 @@ export function twoRunnerResidueRequest() {
     duration_ms: 2 * (10_000 + next(200_000)),
   }));
   const total = flexible.reduce((sum, job) => sum + job.duration_ms, 0);
-  // Half of the flexible total is odd, even though every batch is even.
   if (total % 4 === 0) flexible[0].duration_ms += 2;
   return {
     workers: [{ id: 'linux', labels: ['linux'] }, { id: 'windows', labels: ['windows'] }],
@@ -180,8 +175,6 @@ export function tiedReceiverCapacityRequest() {
   const jobs = workers.slice(2).map((worker, i) => ({
     id: 'preload-' + i, duration_ms: 4957, requires: worker.labels,
   }));
-  // The last two flexible tasks create exactly two peaks. Moving one
-  // ten-millisecond task would overfill every other worker.
   for (let i = 0; i < 992; i++) {
     jobs.push({ id: 'check-' + String(i).padStart(3, '0'), duration_ms: 10 });
   }
@@ -492,7 +485,6 @@ export function verify({ check, file, fixture }) {
   const denseRequest = denseEligibilityRequest();
   const densePlan = check(denseRequest);
   inspect(densePlan, denseRequest);
-  // Seven 400 ms jobs can run only within the same three workers.
   assert.equal(densePlan.lower_bound_ms, Math.ceil(7 * 400 / 3));
   const wideRequest = wideEligibilityRequest();
   const widePlan = check(wideRequest);

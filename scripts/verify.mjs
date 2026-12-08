@@ -66,7 +66,6 @@ const matrixDemo = command(process.execPath, ['scripts/ci-matrix.mjs', 'local'])
 assert.equal(matrixDemo.status, 0, matrixDemo.stdout + matrixDemo.stderr);
 assert.match(matrixDemo.stdout, /AUDIT PASS 3 shards, 4 checks/);
 console.log(matrixDemo.stdout.trim());
-// The adapter suite builds an isolated project and replays several manifests.
 const receiptTests = command(process.execPath, ['scripts/ci-matrix-test.mjs'], undefined, 60000);
 assert.equal(receiptTests.status, 0, receiptTests.stdout + receiptTests.stderr);
 console.log(receiptTests.stdout.trim());
