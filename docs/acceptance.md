@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.50 publication on 2026-12-08
+
+Removed 77 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47983537218) ran three shards and audited four checks.
+
+The release source `f944432792afff6de61e0088bf8ae225f49c9495` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47983537114).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.50.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.50) and registry SHA-256 `a546060d92c6b53c41d3aeccd6aa165eceaa74c03493d3296aabad5972bc4dfe`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.49 publication on 2026-12-08
 
 Placement preparation allocates its result array once while preserving eligibility and deterministic order. All 400 local baseline comparisons matched 0.1.47. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47974281101) ran three shards and audited four checks.

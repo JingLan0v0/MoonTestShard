@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.50
+
+Published on 2026-12-08. Removed 77 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47983537218) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.49
 
 Published on 2026-12-08. Placement preparation allocates its result array once while preserving eligibility and deterministic order. All 400 local baseline comparisons matched 0.1.47. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/47974281101) ran three shards and audited four checks.
