@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.52
+
+Published on 2026-12-08. Reuse the already-proven rounded and pool lower bound to stop strict-improvement searches once an optimal plan has been reached. Placement, ordering, bound formulas, pair budgets and budget repair are unchanged. Rounding-gap examples preserve the complete plan and skip exchange, tied-worker relief and relocation searches. The original uniform 993-job control was already handled by the rank bound and has no claimed gain. Core-only gains on affected inputs do not establish an end-to-end CLI speedup. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48026158699) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.51
 
 Published on 2026-12-08. Heterogeneous placement caches the current best worker load and skips comparing the first eligible worker with itself. Strict tie handling, eligibility and deterministic plans are unchanged. All 256 seeded baseline comparisons matched 0.1.50. On the same 1024-job/32-worker input, two 21-batch core measurements changed from 0.265685 to 0.254200 ms and from 0.273513 to 0.256931 ms per plan (about 4.3% and 6.1% faster). Actual CLI comparisons were byte-identical; small end-to-end timing differences do not establish a stable CLI speedup. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48003845289) ran three shards and audited four checks.
