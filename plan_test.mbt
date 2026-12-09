@@ -207,3 +207,99 @@ test "bound pruning keeps improvement, divisibility and label controls stable" {
   assert_eq(budget.lower_bound_ms, 2000)
   assert_eq(budget.within_budget, Some(false))
 }
+
+///|
+test "initial zero load skips the eligible scan and keeps the first choice" {
+  let source =
+    #|{"workers":[{"id":"p","labels":["pin"]},{"id":"a"},{"id":"b"}],"jobs":[{"id":"j0","duration_ms":5,"requires":["pin"]},{"id":"j1","duration_ms":9},{"id":"j2","duration_ms":7},{"id":"j3","duration_ms":6}]}
+  let result = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(source)),
+  )
+  assert_eq(result.makespan_ms, 11)
+  assert_eq(result.lower_bound_ms, 9)
+  assert_eq(result.shards[0].jobs, ["j1"])
+  assert_eq(result.shards[1].jobs, ["j2"])
+  assert_eq(result.shards[2].jobs, ["j0", "j3"])
+}
+
+///|
+test "a zero found during the scan breaks after the first improvement" {
+  let source =
+    #|{"workers":[{"id":"w0"},{"id":"w1"},{"id":"w2"}],"jobs":[{"id":"j0","duration_ms":20},{"id":"j1","duration_ms":5},{"id":"j2","duration_ms":4},{"id":"j3","duration_ms":3}]}
+  let result = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(source)),
+  )
+  assert_eq(result.makespan_ms, 20)
+  assert_eq(result.shards[0].jobs, ["j0"])
+  assert_eq(result.shards[1].jobs, ["j1"])
+  assert_eq(result.shards[2].jobs, ["j2", "j3"])
+}
+
+///|
+test "equal loads keep the earliest eligible worker" {
+  let source =
+    #|{"workers":[{"id":"w0"},{"id":"w1"},{"id":"w2"}],"jobs":[{"id":"j0","duration_ms":10},{"id":"j1","duration_ms":10},{"id":"j2","duration_ms":10},{"id":"j3","duration_ms":10}]}
+  let result = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(source)),
+  )
+  assert_eq(result.makespan_ms, 20)
+  assert_eq(result.shards[0].jobs, ["j0", "j3"])
+  assert_eq(result.shards[1].jobs, ["j1"])
+  assert_eq(result.shards[2].jobs, ["j2"])
+}
+
+///|
+test "heterogeneous eligibility keeps a pinned job and all-worker jobs stable" {
+  let workers = StringBuilder()
+  workers.write_string("[")
+  for i in 0..<32 {
+    if i > 0 {
+      workers.write_string(",")
+    }
+    if i == 0 {
+      workers.write_string("{\"id\":\"w0\",\"labels\":[\"pin\"]}")
+    } else {
+      workers.write_string("{\"id\":\"w" + i.to_string() + "\"}")
+    }
+  }
+  workers.write_string("]")
+  let jobs = StringBuilder()
+  jobs.write_string("[")
+  for i in 0..<32 {
+    if i > 0 {
+      jobs.write_string(",")
+    }
+    let requires = if i == 0 { "[\"pin\"]" } else { "[]" }
+    jobs.write_string(
+      "{\"id\":\"j" +
+      i.to_string() +
+      "\",\"duration_ms\":" +
+      (i * 7 + 1).to_string() +
+      ",\"requires\":" +
+      requires +
+      "}",
+    )
+  }
+  jobs.write_string("]")
+  let result = @testshard.plan(
+    @testshard.read_request(
+      @testshard.parse_json(
+        "{\"workers\":" +
+        workers.to_string() +
+        ",\"jobs\":" +
+        jobs.to_string() +
+        "}",
+      ),
+    ),
+  )
+  assert_eq(result.makespan_ms, 218)
+  assert_eq(result.lower_bound_ms, 218)
+  assert_eq(result.shards[0].jobs, ["j0"])
+  assert_eq(result.shards[1].jobs, ["j31"])
+  assert_eq(result.shards[31].jobs, ["j1"])
+  let mut assigned = 0
+  for shard in result.shards {
+    assigned += shard.jobs.length()
+  }
+  assert_eq(assigned, 32)
+}

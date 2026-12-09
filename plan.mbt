@@ -404,16 +404,22 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
   for option in options {
     let mut best = option.eligible[0]
     let mut best_load = loads[best]
-    for slot in 1..<option.eligible.length() {
-      let index = option.eligible[slot]
-      let load = loads[index]
-      if load < best_load {
-        best = index
-        best_load = load
+    if best_load != 0 {
+      for slot in 1..<option.eligible.length() {
+        let index = option.eligible[slot]
+        let load = loads[index]
+        if load < best_load {
+          best = index
+          best_load = load
+          if best_load == 0 {
+            break
+          }
+        }
       }
     }
-    loads[best] = best_load + option.batch.estimate
-    makespan = makespan.max(loads[best])
+    best_load += option.batch.estimate
+    loads[best] = best_load
+    makespan = makespan.max(best_load)
     worker_of.push(best)
   }
   { options, worker_of, loads, makespan, }
