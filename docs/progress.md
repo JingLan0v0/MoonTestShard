@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.55
+
+Published on 2026-12-09. Planning checks copied job and worker IDs using the same String::compare ordering as the original sort, and skips sorting only when already ordered. Validation order, input ownership, deterministic plans and later-call data freshness remain unchanged. On the recorded ordered 1024-job/32-worker input, the five-run core median changed from 0.335677 to 0.308848 ms (about 8.0% less time). The reversed-input control changed from 0.439309 to 0.445660 ms (about 1.5% more, within observed run variation). No universal or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48306808908) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.54
 
 Published on 2026-12-09. Heterogeneous placement keeps the first eligible worker as its initial choice, skips scanning when that load is zero and stops after a strict improvement reaches zero. Nonnegative loads make further improvement impossible; existing tie order and plans are preserved. The same synthetic 32-job/32-worker input reduces selection scans from 961 to 496 and selection-load reads from 993 to 528. The measured core change is about 7.65% versus a -0.76% A/A control; the 1024-job change remains within noise. Counts came from separate instrumented copies, not product or timed code. No broad CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48287194515) ran three shards and audited four checks.
