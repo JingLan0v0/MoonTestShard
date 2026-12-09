@@ -1182,8 +1182,30 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   validate(request)
   let jobs = request.jobs.copy()
   let workers = request.workers.copy()
-  jobs.sort_by_key(job => job.id)
-  workers.sort_by_key(worker => worker.id)
+  let mut jobs_ordered = true
+  let mut index = 1
+  while index < jobs.length() {
+    if jobs[index - 1].id.compare(jobs[index].id) > 0 {
+      jobs_ordered = false
+      break
+    }
+    index += 1
+  }
+  if !jobs_ordered {
+    jobs.sort_by_key(job => job.id)
+  }
+  let mut workers_ordered = true
+  index = 1
+  while index < workers.length() {
+    if workers[index - 1].id.compare(workers[index].id) > 0 {
+      workers_ordered = false
+      break
+    }
+    index += 1
+  }
+  if !workers_ordered {
+    workers.sort_by_key(worker => worker.id)
+  }
   let batches = group_jobs(jobs, request.default_duration_ms)
   let options = placements(batches, workers)
   let mut total = 0

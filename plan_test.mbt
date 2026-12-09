@@ -303,3 +303,72 @@ test "heterogeneous eligibility keeps a pinned job and all-worker jobs stable" {
   }
   assert_eq(assigned, 32)
 }
+
+///|
+test "pre-sorted job and worker ids skip sorting without changing the plan" {
+  let sorted : @testshard.Request = {
+    workers: [{ id: "a", labels: [], }, { id: "cc", labels: [], }],
+    jobs: [
+      { id: "a", duration_ms: Some(5), group: None, requires: [], },
+      { id: "b", duration_ms: Some(8), group: None, requires: [], },
+      { id: "cc", duration_ms: Some(3), group: None, requires: [], },
+    ],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  let reversed : @testshard.Request = {
+    workers: [{ id: "cc", labels: [], }, { id: "a", labels: [], }],
+    jobs: [
+      { id: "cc", duration_ms: Some(3), group: None, requires: [], },
+      { id: "b", duration_ms: Some(8), group: None, requires: [], },
+      { id: "a", duration_ms: Some(5), group: None, requires: [], },
+    ],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  let expected = @testshard.plan(sorted)
+  let actual = @testshard.plan(reversed)
+  assert_eq(actual.makespan_ms, expected.makespan_ms)
+  assert_eq(actual.lower_bound_ms, expected.lower_bound_ms)
+  for i in 0..<expected.shards.length() {
+    assert_eq(actual.shards[i].jobs, expected.shards[i].jobs)
+  }
+  assert_eq(reversed.jobs[0].id, "cc")
+  assert_eq(reversed.workers[0].id, "cc")
+}
+
+///|
+test "unicode ids stay ordered and a later call reads the mutated request" {
+  let request : @testshard.Request = {
+    workers: [{ id: "月", labels: [], }, { id: "a", labels: [], }],
+    jobs: [
+      { id: "月", duration_ms: Some(1), group: None, requires: [], },
+      { id: "é", duration_ms: Some(2), group: None, requires: [], },
+      { id: "a", duration_ms: Some(3), group: None, requires: [], },
+    ],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  let first = @testshard.plan(request)
+  assert_eq(request.jobs[0].id, "月")
+  assert_eq(request.workers[0].id, "月")
+  assert_eq(first.shards[0].jobs, ["a"])
+  request.jobs[0] = {
+    id: "zz",
+    duration_ms: Some(1),
+    group: None,
+    requires: [],
+  }
+  let second = @testshard.plan(request)
+  assert_eq(second.shards[0].jobs, ["a"])
+  let second_ids : Array[String] = []
+  for shard in second.shards {
+    for job in shard.jobs {
+      second_ids.push(job)
+    }
+  }
+  assert_eq(second_ids.length(), 3)
+  assert_true(second_ids.contains("zz"))
+  assert_true(!second_ids.contains("月"))
+  assert_eq(request.jobs[0].id, "zz")
+}
