@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.53
+
+Published on 2026-12-09. History replay now rejects hard-linked aliases of the same physical timing report before duplicate sampling. The reproduced 1/9/100 ms history has a 9 ms median; a hard link formerly counted 100 twice and changed it to 55 ms. Independent equal-content files remain accepted. The runtime uses filesystem device/inode identity, with canonical-path fallback when an inode identifier is unavailable. No scheduling-library API or placement semantics changed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48203206290) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.52
 
 Published on 2026-12-08. Reuse the already-proven rounded and pool lower bound to stop strict-improvement searches once an optimal plan has been reached. Placement, ordering, bound formulas, pair budgets and budget repair are unchanged. Rounding-gap examples preserve the complete plan and skip exchange, tied-worker relief and relocation searches. The original uniform 993-job control was already handled by the rank bound and has no claimed gain. Core-only gains on affected inputs do not establish an end-to-end CLI speedup. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48026158699) ran three shards and audited four checks.
