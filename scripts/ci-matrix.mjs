@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -132,11 +132,15 @@ function applyHistory(input, historyFiles) {
   const workers = new Map(input.workers.map(worker => [worker.id, worker]));
   const samples = new Map(input.jobs.map(job => [job.id, []]));
   const reportPaths = new Set();
+  const reportIdentities = new Set();
   for (const file of historyFiles) {
     try {
       const source = realpathSync.native(file);
-      assert.ok(!reportPaths.has(source), 'duplicate timing report file');
+      const stats = statSync(source, { bigint: true });
+      const identity = stats.ino === 0n ? source : stats.dev + ':' + stats.ino;
+      assert.ok(!reportPaths.has(source) && !reportIdentities.has(identity), 'duplicate timing report file');
       reportPaths.add(source);
+      reportIdentities.add(identity);
       addMeasurements(readTimingJson(source), jobs, workers, samples);
     } catch (error) {
       throw new Error('Invalid timing report ' + file + '. ' + error.message, { cause: error });

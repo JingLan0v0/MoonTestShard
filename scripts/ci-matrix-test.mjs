@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -433,6 +433,8 @@ function verifyDuplicateHistoryFiles() {
     writeFileSync(first, JSON.stringify({ checks: [{ ...entry, elapsed_ms: 100 }] }));
     writeFileSync(second, JSON.stringify({ checks: [{ ...entry, elapsed_ms: 900 }] }));
     copyFileSync(first, third);
+    const hardlink = path.join(reports, 'hardlink.json');
+    linkSync(first, hardlink);
     const unique = planFromFiles([first, second]);
     assert.equal(unique.status, 0, unique.stderr);
     assert.equal(JSON.parse(unique.stdout).include[0].estimates_ms[0], 500);
@@ -445,6 +447,8 @@ function verifyDuplicateHistoryFiles() {
       first,
       [folder, 'reports', '..', 'reports', 'first.json'].join(path.sep),
       path.join(alias, 'first.json'),
+      hardlink,
+      path.join(alias, 'hardlink.json'),
     ]) {
       const rejected = planFromFiles([first, second, duplicate]);
       assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
