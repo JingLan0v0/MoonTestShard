@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.54
+
+Published on 2026-12-09. Heterogeneous placement keeps the first eligible worker as its initial choice, skips scanning when that load is zero and stops after a strict improvement reaches zero. Nonnegative loads make further improvement impossible; existing tie order and plans are preserved. The same synthetic 32-job/32-worker input reduces selection scans from 961 to 496 and selection-load reads from 993 to 528. The measured core change is about 7.65% versus a -0.76% A/A control; the 1024-job change remains within noise. Counts came from separate instrumented copies, not product or timed code. No broad CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48287194515) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.53
 
 Published on 2026-12-09. History replay now rejects hard-linked aliases of the same physical timing report before duplicate sampling. The reproduced 1/9/100 ms history has a 9 ms median; a hard link formerly counted 100 twice and changed it to 55 ms. Independent equal-content files remain accepted. The runtime uses filesystem device/inode identity, with canonical-path fallback when an inode identifier is unavailable. No scheduling-library API or placement semantics changed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48203206290) ran three shards and audited four checks.

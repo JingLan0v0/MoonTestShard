@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.54 publication on 2026-12-09
+
+Heterogeneous placement keeps the first eligible worker as its initial choice, skips scanning when that load is zero and stops after a strict improvement reaches zero. Nonnegative loads make further improvement impossible; existing tie order and plans are preserved. The same synthetic 32-job/32-worker input reduces selection scans from 961 to 496 and selection-load reads from 993 to 528. The measured core change is about 7.65% versus a -0.76% A/A control; the 1024-job change remains within noise. Counts came from separate instrumented copies, not product or timed code. No broad CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48287194515) ran three shards and audited four checks.
+
+The release source `ac8b908fa8d18dbf65a4d85ba8571b26fb6e4f57` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48287194376).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.54.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.54) and registry SHA-256 `10c2254ba3c73e3900621d59329522839825a5a84376cd5326ef4d1cc006be01`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.53 publication on 2026-12-09
 
 History replay now rejects hard-linked aliases of the same physical timing report before duplicate sampling. The reproduced 1/9/100 ms history has a 9 ms median; a hard link formerly counted 100 twice and changed it to 55 ms. Independent equal-content files remain accepted. The runtime uses filesystem device/inode identity, with canonical-path fallback when an inode identifier is unavailable. No scheduling-library API or placement semantics changed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48203206290) ran three shards and audited four checks.
