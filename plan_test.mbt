@@ -372,3 +372,115 @@ test "unicode ids stay ordered and a later call reads the mutated request" {
   assert_true(!second_ids.contains("月"))
   assert_eq(request.jobs[0].id, "zz")
 }
+
+///|
+fn label_error(source : String) -> String? {
+  try {
+    let request = @testshard.read_request(@testshard.parse_json(source))
+    @testshard.plan(request) |> ignore
+    None
+  } catch {
+    @testshard.PlanError(message) => Some(message)
+  }
+}
+
+///|
+test "two-label validation keeps its order and messages" {
+  let valid =
+    #|{"workers":[{"id":"a","labels":["x","y"]},{"id":"b"}],"jobs":[{"id":"j","duration_ms":5,"requires":["x","y"]}]}
+  let result = @testshard.plan(
+    @testshard.read_request(@testshard.parse_json(valid)),
+  )
+  assert_eq(result.makespan_ms, 5)
+  let unicode_ok =
+    #|{"workers":[{"id":"a","labels":["é","😀"]}],"jobs":[{"id":"j","duration_ms":2,"requires":["😀"]}]}
+  assert_eq(
+    @testshard.plan(@testshard.read_request(@testshard.parse_json(unicode_ok))).makespan_ms,
+    2,
+  )
+  let too_long = Array::make(129, "a").join("")
+  let cases : Array[(String, String?)] = [
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"x\",\"x\"]}],\"jobs\":[]}",
+      Some("invalid or duplicate worker label: x"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"late\",\"late\"]}],\"jobs\":[]}",
+      Some("invalid or duplicate worker label: late"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"月\",\"月\"]}],\"jobs\":[]}",
+      Some("invalid or duplicate worker label: 月"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\"}],\"jobs\":[{\"id\":\"j\",\"requires\":[\"y\",\"y\"]}]}",
+      Some("invalid or duplicate required label: y"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"\"]}],\"jobs\":[]}",
+      Some("labels must be a string of 1..128 UTF-16 units"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"ok\",\"\"]}],\"jobs\":[]}",
+      Some("labels must be a string of 1..128 UTF-16 units"),
+    ),
+    (
+      "{\"workers\":[{\"id\":\"a\",\"labels\":[\"" +
+      too_long +
+      "\"]}],\"jobs\":[]}",
+      Some("labels must be a string of 1..128 UTF-16 units"),
+    ),
+  ]
+  for entry in cases {
+    let (source, expected) = entry
+    assert_eq(label_error(source), expected)
+  }
+}
+
+///|
+fn direct_label_error(
+  worker_labels : Array[String],
+  requires : Array[String],
+) -> String? {
+  let request : @testshard.Request = {
+    jobs: [{ id: "j0", duration_ms: Some(5), group: None, requires, }],
+    workers: [{ id: "w0", labels: worker_labels, }],
+    default_duration_ms: 5,
+    budget_ms: None,
+  }
+  try {
+    @testshard.plan(request) |> ignore
+    None
+  } catch {
+    @testshard.PlanError(message) => Some(message)
+  }
+}
+
+///|
+test "two-label validation applies to directly built requests" {
+  let too_long = Array::make(129, "a").join("")
+  let worker_cases : Array[(Array[String], String?)] = [
+    (["", "cpu"], Some("invalid or duplicate worker label: ")),
+    ([too_long, "cpu"], Some("invalid or duplicate worker label: " + too_long)),
+    (["cpu", ""], Some("invalid or duplicate worker label: ")),
+    (["cpu", too_long], Some("invalid or duplicate worker label: " + too_long)),
+    (["cpu", "gpu"], None),
+  ]
+  for entry in worker_cases {
+    let (labels, expected) = entry
+    assert_eq(direct_label_error(labels, []), expected)
+  }
+  let required_cases : Array[(Array[String], String?)] = [
+    (["", "gpu"], Some("invalid or duplicate required label: ")),
+    (
+      ["gpu", too_long],
+      Some("invalid or duplicate required label: " + too_long),
+    ),
+    (["gpu", "gpu"], Some("invalid or duplicate required label: gpu")),
+    (["gpu", "cpu"], None),
+  ]
+  for entry in required_cases {
+    let (requires, expected) = entry
+    assert_eq(direct_label_error(["cpu", "gpu"], requires), expected)
+  }
+}

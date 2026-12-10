@@ -78,6 +78,17 @@ fn validate_labels(
     }
     return
   }
+  if count == 2 {
+    let first = labels[0]
+    if !valid_name(first) {
+      raise PlanError("invalid or duplicate " + kind + ": " + first)
+    }
+    let second = labels[1]
+    if !valid_name(second) || second == first {
+      raise PlanError("invalid or duplicate " + kind + ": " + second)
+    }
+    return
+  }
   let seen : Map[String, Bool] = Map([])
   for name in labels {
     require_unique(seen, name, kind)
