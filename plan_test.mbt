@@ -484,3 +484,118 @@ test "two-label validation applies to directly built requests" {
     assert_eq(direct_label_error(["cpu", "gpu"], requires), expected)
   }
 }
+
+///|
+test "three and four label direct validation keeps order and messages" {
+  let too_long = Array::make(129, "a").join("")
+  let worker_cases : Array[(Array[String], String?)] = [
+    (["", "gpu", "cpu"], Some("invalid or duplicate worker label: ")),
+    (["gpu", "gpu", "cpu"], Some("invalid or duplicate worker label: gpu")),
+    (["gpu", "cpu", "gpu"], Some("invalid or duplicate worker label: gpu")),
+    (["gpu", "", "cpu"], Some("invalid or duplicate worker label: ")),
+    (
+      ["gpu", "cpu", too_long],
+      Some("invalid or duplicate worker label: " + too_long),
+    ),
+    (["gpu", "cpu", "gpu", ""], Some("invalid or duplicate worker label: gpu")),
+    (["", "gpu", "gpu", "cpu"], Some("invalid or duplicate worker label: ")),
+    (
+      ["gpu", "cpu", "mem", too_long],
+      Some("invalid or duplicate worker label: " + too_long),
+    ),
+    (["gpu", "cpu", "mem", "io"], None),
+  ]
+  for entry in worker_cases {
+    let (labels, expected) = entry
+    assert_eq(direct_label_error(labels, []), expected)
+  }
+  let required_cases : Array[(Array[String], String?)] = [
+    (["a", "b", "a"], Some("invalid or duplicate required label: a")),
+    (["a", "b", "c", "b"], Some("invalid or duplicate required label: b")),
+    (["a", "a", ""], Some("invalid or duplicate required label: a")),
+    (["a", "", "b", "b"], Some("invalid or duplicate required label: ")),
+    (["a", "b", "c", "a"], Some("invalid or duplicate required label: a")),
+  ]
+  for entry in required_cases {
+    let (requires, expected) = entry
+    assert_eq(direct_label_error(["cpu"], requires), expected)
+  }
+  assert_eq(
+    direct_label_error(["a", "b", "c", "d"], ["a", "b", "c", "d"]),
+    None,
+  )
+}
+
+///|
+test "three and four labels plan, stay owned and reread mutated labels" {
+  let request : @testshard.Request = {
+    workers: [
+      { id: "w0", labels: ["x", "y", "z"], },
+      { id: "w1", labels: ["x", "y", "z", "w"], },
+    ],
+    jobs: [
+      {
+        id: "j0",
+        duration_ms: Some(5),
+        group: None,
+        requires: ["x", "y", "z"],
+      },
+      {
+        id: "j1",
+        duration_ms: Some(7),
+        group: None,
+        requires: ["x", "y", "z", "w"],
+      },
+    ],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  let first = @testshard.plan(request)
+  assert_eq(first.makespan_ms, 7)
+  assert_true(first.estimated_jobs.is_empty())
+  let assigned : Map[String, Bool] = Map([])
+  for shard in first.shards {
+    for job_id in shard.jobs {
+      assert_true(!assigned.contains(job_id))
+      assigned[job_id] = true
+    }
+  }
+  assert_eq(assigned.length(), 2)
+  assert_true(assigned.contains("j0"))
+  assert_true(assigned.contains("j1"))
+  for shard in first.shards {
+    if shard.worker == "w1" {
+      assert_true(shard.jobs.contains("j1"))
+    }
+  }
+  assert_eq(request.workers[0].labels, ["x", "y", "z"])
+  assert_eq(request.workers[1].labels, ["x", "y", "z", "w"])
+  request.workers[0].labels[0] = "q"
+  let second = @testshard.plan(request)
+  assert_eq(second.makespan_ms, 12)
+  assert_true(second.estimated_jobs.is_empty())
+  for shard in second.shards {
+    if shard.worker == "w0" {
+      assert_true(shard.jobs.is_empty())
+    }
+  }
+  assert_eq(request.workers[0].labels, ["q", "y", "z"])
+  let unicode : @testshard.Request = {
+    workers: [{ id: "w", labels: ["é", "😀", "月", "λ"], }],
+    jobs: [
+      {
+        id: "j",
+        duration_ms: Some(3),
+        group: None,
+        requires: ["λ", "月", "😀", "é"],
+      },
+    ],
+    default_duration_ms: 4,
+    budget_ms: None,
+  }
+  let result = @testshard.plan(unicode)
+  assert_eq(result.makespan_ms, 3)
+  assert_eq(result.shards[0].worker, "w")
+  assert_eq(result.shards[0].jobs, ["j"])
+  assert_eq(unicode.workers[0].labels, ["é", "😀", "月", "λ"])
+}
