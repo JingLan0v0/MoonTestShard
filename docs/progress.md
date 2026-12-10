@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.57
+
+Published on 2026-12-10. Exactly three or four worker and required labels are checked directly in their original order, preserving invalid-name and duplicate error priority and messages without allocating a temporary map. Zero, one, two and five-or-more label paths retain their prior behavior. Direct public Request regressions cover eligibility, input ownership and later-call freshness. The recorded three-label core median changed from about 0.396228 to 0.207355 ms. The five-label control was about 6.17% slower in author r1 and 3.43% faster in a focused reviewer recheck, so no stable control change or general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48470599988) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.56
 
 Published on 2026-12-10. Exactly two worker or required labels are validated directly in their original order, avoiding a temporary duplicate-detection map. Names, duplicate rejection, error messages and validation priority are unchanged, including direct public Request construction that bypasses JSON reading. Other label counts keep the original path. The recorded 1024-job/32-worker two-label core benchmark improves, while the three-label control remains within observed noise; no general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48464510720) ran three shards and audited four checks.
