@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.56 publication on 2026-12-10
+
+Exactly two worker or required labels are validated directly in their original order, avoiding a temporary duplicate-detection map. Names, duplicate rejection, error messages and validation priority are unchanged, including direct public Request construction that bypasses JSON reading. Other label counts keep the original path. The recorded 1024-job/32-worker two-label core benchmark improves, while the three-label control remains within observed noise; no general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48464510720) ran three shards and audited four checks.
+
+The release source `daf21b43f894e28361696fecd5a5c3a5a5d3c3b0` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48464510697).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.56.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.56) and registry SHA-256 `7ec9b2a4cb8ade5fadddba71f28e3a721ddf6e5c77f7965c4d71e133c2f9bdd7`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.55 publication on 2026-12-09
 
 Planning checks copied job and worker IDs using the same String::compare ordering as the original sort, and skips sorting only when already ordered. Validation order, input ownership, deterministic plans and later-call data freshness remain unchanged. On the recorded ordered 1024-job/32-worker input, the five-run core median changed from 0.335677 to 0.308848 ms (about 8.0% less time). The reversed-input control changed from 0.439309 to 0.445660 ms (about 1.5% more, within observed run variation). No universal or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48306808908) ran three shards and audited four checks.
