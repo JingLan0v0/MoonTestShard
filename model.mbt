@@ -114,7 +114,7 @@ fn validate_labels(
     }
     return
   }
-  let seen : Map[String, Bool] = Map([])
+  let seen : Map[String, Bool] = Map([], capacity=count)
   for name in labels {
     require_unique(seen, name, kind)
   }

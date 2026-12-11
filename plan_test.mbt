@@ -599,3 +599,57 @@ test "three and four labels plan, stay owned and reread mutated labels" {
   assert_eq(result.shards[0].jobs, ["j"])
   assert_eq(unicode.workers[0].labels, ["é", "😀", "月", "λ"])
 }
+
+///|
+fn label_request(label_count : Int32) -> @testshard.Request {
+  let labels = Array::makei(label_count, i => "l" + i.to_string())
+  let workers : Array[@testshard.Worker] = Array::makei(32, w => {
+    id: "w" + w.to_string(),
+    labels: labels.copy(),
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(1024, j => {
+    id: "j" + j.to_string(),
+    duration_ms: None,
+    group: None,
+    requires: labels.copy(),
+  })
+  { jobs, workers, default_duration_ms: 10, budget_ms: None, }
+}
+
+///|
+fn labels_error(labels : Array[String]) -> String {
+  let request : @testshard.Request = {
+    jobs: [{ id: "j0", duration_ms: None, group: None, requires: [], }],
+    workers: [{ id: "w0", labels, }],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  try {
+    @testshard.plan(request) |> ignore
+    "ok"
+  } catch {
+    @testshard.PlanError(message) => message
+  }
+}
+
+///|
+test "label validation keeps the dedup map bounded and the error order stable" {
+  for count in [5, 16] {
+    let result = @testshard.plan(label_request(count))
+    assert_eq(result.shards.length(), 32)
+    assert_eq(result.estimated_jobs.length(), 1024)
+  }
+  let control = @testshard.plan(label_request(3))
+  assert_eq(control.shards.length(), 32)
+  assert_eq(control.estimated_jobs.length(), 1024)
+  let duplicate = Array::makei(16, i => "l" + i.to_string())
+  duplicate[15] = duplicate[0]
+  assert_eq(labels_error(duplicate), "invalid or duplicate worker label: l0")
+  let invalid = Array::makei(5, i => "l" + i.to_string())
+  invalid[2] = ""
+  assert_eq(labels_error(invalid), "invalid or duplicate worker label: ")
+  assert_eq(
+    labels_error(Array::makei(17, i => "l" + i.to_string())),
+    "worker label accepts at most 16 labels",
+  )
+}
