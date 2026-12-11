@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.58 publication on 2026-12-11
+
+The existing five-to-sixteen-label validation path reserves duplicate-map capacity from the already-checked label count, avoiding growth during insertion. Zero-to-four-label fast paths, invalid-name and duplicate error priority, input ownership and scheduling are unchanged. The recorded sixteen-label planning batch median changed from about 107.79660 to 79.34540 ms; the three-label control retained its prior path. No general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48707970310) ran three shards and audited four checks.
+
+The release source `b4beea6a0f84e455cf3591d6556130136e29ae2b` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48707970288).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.58.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.58) and registry SHA-256 `05a3f468b9c8d09990b8cecf4cc8f6e3c146c55b11eca66f958b2aafcd57d768`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.57 publication on 2026-12-10
 
 Exactly three or four worker and required labels are checked directly in their original order, preserving invalid-name and duplicate error priority and messages without allocating a temporary map. Zero, one, two and five-or-more label paths retain their prior behavior. Direct public Request regressions cover eligibility, input ownership and later-call freshness. The recorded three-label core median changed from about 0.396228 to 0.207355 ms. The five-label control was about 6.17% slower in author r1 and 3.43% faster in a focused reviewer recheck, so no stable control change or general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48470599988) ran three shards and audited four checks.
