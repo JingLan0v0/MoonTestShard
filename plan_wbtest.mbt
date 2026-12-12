@@ -36,3 +36,34 @@ test "dense workload tables match direct submask sums for odd and even widths" {
     }
   }
 }
+
+///|
+test "receiver ranking matches the direct scan under two exclusions" {
+  let eligible : Array[Int32] = [0, 1, 2, 3, 4, 5, 6, 7]
+  let short : Array[Int32] = [2, 5]
+  let mut seed = 12345
+  for _ in 0..<64 {
+    let loads : Array[Int32] = []
+    for _ in 0..<8 {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      loads.push(seed % 11)
+    }
+    for mask in [eligible, short] {
+      let top = eligible_top(mask, loads)
+      for busiest in 0..<8 {
+        for middle in 0..<8 {
+          let mut expected = -1
+          for worker in mask {
+            if worker == busiest || worker == middle {
+              continue
+            }
+            if expected < 0 || loads[worker] < loads[expected] {
+              expected = worker
+            }
+          }
+          assert_eq(receiver_for(top, busiest, middle), expected)
+        }
+      }
+    }
+  }
+}

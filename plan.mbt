@@ -718,6 +718,48 @@ fn relieve_tied_workers(schedule : Schedule, lower_bound : Int32) -> Bool {
 }
 
 ///|
+priv struct EligibleTop {
+  eligible : Array[Int32]
+  first : Int32
+  second : Int32
+  third : Int32
+}
+
+///|
+fn eligible_top(eligible : Array[Int32], loads : Array[Int32]) -> EligibleTop {
+  let mut first = -1
+  let mut second = -1
+  let mut third = -1
+  for worker in eligible {
+    if first < 0 || loads[worker] < loads[first] {
+      third = second
+      second = first
+      first = worker
+    } else if second < 0 || loads[worker] < loads[second] {
+      third = second
+      second = worker
+    } else if third < 0 || loads[worker] < loads[third] {
+      third = worker
+    }
+  }
+  { eligible, first, second, third, }
+}
+
+///|
+fn receiver_for(top : EligibleTop, busiest : Int32, middle : Int32) -> Int32 {
+  if top.first >= 0 && top.first != busiest && top.first != middle {
+    return top.first
+  }
+  if top.second >= 0 && top.second != busiest && top.second != middle {
+    return top.second
+  }
+  if top.third >= 0 && top.third != busiest && top.third != middle {
+    return top.third
+  }
+  -1
+}
+
+///|
 fn relocate_chain(schedule : Schedule, lower_bound : Int32) -> Bool {
   let loads = schedule.loads
   if loads.length() < 3 {
@@ -732,25 +774,45 @@ fn relocate_chain(schedule : Schedule, lower_bound : Int32) -> Bool {
       busiest = worker
     }
   }
-  let busiest_bit = 1U << busiest
   let departures : Array[Int32] = []
-  let releases : Array[(Int32, Int32)] = []
   for i, option in schedule.options {
-    let worker = schedule.worker_of[i]
-    if option.eligible.length() <= 1 {
-      continue
-    }
-    if worker == busiest {
+    if option.eligible.length() > 1 && schedule.worker_of[i] == busiest {
       departures.push(i)
-    } else {
-      let excluded = busiest_bit | (1U << worker)
-      let receivers = lightest_receivers(option, loads, excluded)
-      if !receivers.is_empty() {
-        releases.push((i, receivers[0]))
-      }
     }
   }
-  if departures.is_empty() || releases.is_empty() {
+  if departures.is_empty() {
+    return false
+  }
+  let releases : Array[(Int32, Int32)] = []
+  let ranked : Array[EligibleTop] = []
+  for i, option in schedule.options {
+    let worker = schedule.worker_of[i]
+    if option.eligible.length() <= 1 || worker == busiest {
+      continue
+    }
+    let mut cached : EligibleTop? = None
+    for entry in ranked {
+      if physical_equal(entry.eligible, option.eligible) {
+        cached = Some(entry)
+        break
+      }
+    }
+    let top = match cached {
+      Some(entry) => entry
+      None => {
+        let computed = eligible_top(option.eligible, loads)
+        if ranked.length() < 4 {
+          ranked.push(computed)
+        }
+        computed
+      }
+    }
+    let receiver = receiver_for(top, busiest, worker)
+    if receiver >= 0 {
+      releases.push((i, receiver))
+    }
+  }
+  if releases.is_empty() {
     return false
   }
   let unaffected = Array::makei(loads.length(), middle => {
