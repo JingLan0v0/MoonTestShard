@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.59
+
+Published on 2026-12-12. Relocation considers a precomputed top-three eligible receiver list for each shared eligibility array, preserving the original receiver ordering under two exclusions. On 32 workers and 1024 jobs with four labels, eight paired medians changed from 0.7202 to 0.5638 ms per plan. The group-only control changed from 0.2486 to 0.2482 ms. These are local core measurements. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48970880381) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.58
 
 Published on 2026-12-11. The existing five-to-sixteen-label validation path reserves duplicate-map capacity from the already-checked label count, avoiding growth during insertion. Zero-to-four-label fast paths, invalid-name and duplicate error priority, input ownership and scheduling are unchanged. The recorded sixteen-label planning batch median changed from about 107.79660 to 79.34540 ms; the three-label control retained its prior path. No general or CLI speedup is claimed. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48707970310) ran three shards and audited four checks.
