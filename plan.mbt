@@ -47,6 +47,8 @@ fn placements(
     }
   }
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
+  let mut last_mask = 0U
+  let mut last_eligible : Array[Int32] = []
   let result = batches.mapi((order, batch) => {
     let mut mask = all_workers
     for job in batch.jobs {
@@ -62,18 +64,25 @@ fn placements(
       }
       raise PlanError("no eligible worker for " + label)
     }
-    let eligible = match eligible_workers.get(mask) {
-      Some(indices) => indices
-      None => {
-        let indices : Array[Int32] = []
-        let mut remaining = mask
-        while remaining != 0U {
-          indices.push(remaining.ctz())
-          remaining = remaining & (remaining - 1U)
+    let eligible = if last_eligible.length() > 0 && mask == last_mask {
+      last_eligible
+    } else {
+      let indices = match eligible_workers.get(mask) {
+        Some(indices) => indices
+        None => {
+          let created : Array[Int32] = []
+          let mut remaining = mask
+          while remaining != 0U {
+            created.push(remaining.ctz())
+            remaining = remaining & (remaining - 1U)
+          }
+          eligible_workers[mask] = created
+          created
         }
-        eligible_workers[mask] = indices
-        indices
       }
+      last_mask = mask
+      last_eligible = indices
+      indices
     }
     { batch, order, eligible, mask, }
   })

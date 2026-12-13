@@ -653,3 +653,53 @@ test "label validation keeps the dedup map bounded and the error order stable" {
     "worker label accepts at most 16 labels",
   )
 }
+
+///|
+test "duplicate and empty job ids keep the original rejection message" {
+  let duplicate : @testshard.Request = {
+    jobs: [
+      { id: "dup", duration_ms: Some(10), group: None, requires: [], },
+      { id: "dup", duration_ms: Some(10), group: None, requires: [], },
+    ],
+    workers: [{ id: "w0", labels: [], }],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  assert_eq(
+    try {
+      @testshard.plan(duplicate) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate job: dup",
+  )
+  let empty : @testshard.Request = {
+    jobs: [{ id: "", duration_ms: Some(10), group: None, requires: [], }],
+    workers: [{ id: "w0", labels: [], }],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  assert_eq(
+    try {
+      @testshard.plan(empty) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate job: ",
+  )
+}
+
+///|
+test "repeated requirements keep eligibility when neighbours differ" {
+  let source =
+    #|{"workers":[{"id":"gpu-a","labels":["gpu"]},{"id":"cpu-a","labels":["cpu"]},{"id":"any"}],"jobs":[{"id":"a","duration_ms":10,"requires":["gpu"]},{"id":"b","duration_ms":10,"requires":["gpu"]},{"id":"c","duration_ms":10,"requires":["cpu"]},{"id":"d","duration_ms":10,"requires":["gpu"]},{"id":"e","duration_ms":10,"requires":["cpu"]}]}
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, [])
+  assert_eq(result.shards[1].jobs, ["c", "e"])
+  assert_eq(result.shards[2].jobs, ["a", "b", "d"])
+  assert_eq(result.estimated_jobs, [])
+  assert_eq(result.makespan_ms, 30)
+}

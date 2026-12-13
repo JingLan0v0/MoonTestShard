@@ -57,10 +57,11 @@ fn require_unique(
   name : String,
   kind : String,
 ) -> Unit raise PlanError {
-  if !valid_name(name) || seen.contains(name) {
+  let before = seen.length()
+  seen[name] = true
+  if !valid_name(name) || seen.length() == before {
     raise PlanError("invalid or duplicate " + kind + ": " + name)
   }
-  seen[name] = true
 }
 
 ///|
