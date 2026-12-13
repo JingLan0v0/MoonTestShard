@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.60 publication on 2026-12-13
+
+Unique-name validation uses one map insertion, and placements reuses the last eligible-worker array for consecutive identical worker masks. Local 15-pair core medians changed from 388.4867 to 364.8167 microseconds for 993 jobs on 31 workers, and from 186.0 to 172.4 microseconds for the grouped workload. The A/A ratio was 1.0005. Public plan and CLI compatibility checks passed; these are input-specific measurements. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49074628564) ran three shards and audited four checks.
+
+The release source `ad36820adac33a8a339822c3f42af4de5b3e4d40` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49074628651).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.60.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.60) and registry SHA-256 `bfdf4f448aefc1613714a185bae1b27d5b5b543c6d5a97e703eebb01e90a10ab`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.59 publication on 2026-12-12
 
 Relocation considers a precomputed top-three eligible receiver list for each shared eligibility array, preserving the original receiver ordering under two exclusions. On 32 workers and 1024 jobs with four labels, eight paired medians changed from 0.7202 to 0.5638 ms per plan. The group-only control changed from 0.2486 to 0.2482 ms. These are local core measurements. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/48970880381) ran three shards and audited four checks.
