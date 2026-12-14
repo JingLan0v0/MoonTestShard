@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.61
+
+Published on 2026-12-14. Scheduling reuses batch estimates and hoists repeated lookups in exchange while preserving the original swap search and ordering. In five local JS Release comparisons the 1024-job fixture changed from about 1.350 to 1.300 ms per plan. This is a small, fixture-specific observation. Public plan and direct exchange regression checks preserve the chosen swap and unchanged failure path. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49240525054) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.60
 
 Published on 2026-12-13. Unique-name validation uses one map insertion, and placements reuses the last eligible-worker array for consecutive identical worker masks. Local 15-pair core medians changed from 388.4867 to 364.8167 microseconds for 993 jobs on 31 workers, and from 186.0 to 172.4 microseconds for the grouped workload. The A/A ratio was 1.0005. Public plan and CLI compatibility checks passed; these are input-specific measurements. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49074628564) ran three shards and audited four checks.

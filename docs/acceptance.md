@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.61 publication on 2026-12-14
+
+Scheduling reuses batch estimates and hoists repeated lookups in exchange while preserving the original swap search and ordering. In five local JS Release comparisons the 1024-job fixture changed from about 1.350 to 1.300 ms per plan. This is a small, fixture-specific observation. Public plan and direct exchange regression checks preserve the chosen swap and unchanged failure path. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49240525054) ran three shards and audited four checks.
+
+The release source `b798283e52176cc410d9ba78e3fb7713a7669320` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49240525078).
+The verified [53-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.61.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.61) and registry SHA-256 `36922d9bfe9ac1b53c15d17ae0678d873bb0d4a97290f4f5ccde9aba692ced0f`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.60 publication on 2026-12-13
 
 Unique-name validation uses one map insertion, and placements reuses the last eligible-worker array for consecutive identical worker masks. Local 15-pair core medians changed from 388.4867 to 364.8167 microseconds for 993 jobs on 31 workers, and from 186.0 to 172.4 microseconds for the grouped workload. The A/A ratio was 1.0005. Public plan and CLI compatibility checks passed; these are input-specific measurements. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49074628564) ran three shards and audited four checks.
