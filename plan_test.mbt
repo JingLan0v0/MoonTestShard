@@ -703,3 +703,53 @@ test "repeated requirements keep eligibility when neighbours differ" {
   assert_eq(result.estimated_jobs, [])
   assert_eq(result.makespan_ms, 30)
 }
+
+///|
+test "an exchange that cannot improve keeps the planned makespan" {
+  let workers : Array[@testshard.Worker] = Array::makei(3, i => {
+    id: "w" + i.to_string(),
+    labels: [],
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(4, i => {
+    (
+      {
+        id: "j" + i.to_string(),
+        duration_ms: Some(6),
+        group: None,
+        requires: [],
+      } : @testshard.Job)
+  })
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: Some(12),
+  })
+  assert_eq(result.makespan_ms, 12)
+  assert_eq(result.lower_bound_ms, 12)
+  assert_eq(result.within_budget, Some(true))
+  let assigned = result.shards.map(shard => shard.jobs)
+  assert_eq(assigned.length(), 3)
+  assert_eq(
+    assigned[0].length() + assigned[1].length() + assigned[2].length(),
+    4,
+  )
+}
+
+///|
+test "a plan that needs a swap beats the plan without exchange" {
+  let source =
+    #|{"workers":[{"id":"w0","labels":["g1"]},{"id":"w1","labels":["g1"]}],"jobs":[{"id":"j0","duration_ms":13},{"id":"j1","duration_ms":13},{"id":"j2","duration_ms":8},{"id":"j3","duration_ms":10},{"id":"j4","duration_ms":10}]}
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].worker, "w0")
+  assert_eq(result.shards[0].jobs, ["j3", "j4", "j2"])
+  assert_eq(result.shards[0].estimated_ms, 28)
+  assert_eq(result.shards[1].worker, "w1")
+  assert_eq(result.shards[1].jobs, ["j0", "j1"])
+  assert_eq(result.shards[1].estimated_ms, 26)
+  assert_eq(result.makespan_ms, 28)
+  assert_eq(result.lower_bound_ms, 27)
+  let assigned = result.shards.map(shard => shard.jobs)
+  assert_eq(assigned[0].length() + assigned[1].length(), 5)
+}

@@ -67,3 +67,85 @@ test "receiver ranking matches the direct scan under two exclusions" {
     }
   }
 }
+
+///|
+fn exchange_fixture(
+  options : Array[Placement],
+  worker_of : Array[Int32],
+  loads : Array[Int32],
+  makespan : Int32,
+) -> Schedule {
+  {
+    options,
+    estimates: options.map(option => option.batch.estimate),
+    worker_of,
+    loads,
+    makespan,
+  }
+}
+
+///|
+test "exchange keeps a swap whose lighter arrival estimate cannot pay for it" {
+  let jobs : Array[Job] = []
+  let departure : Placement = {
+    batch: { jobs, estimate: 10, },
+    order: 0,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let light : Placement = {
+    batch: { jobs, estimate: 1, },
+    order: 1,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let heavy : Placement = {
+    batch: { jobs, estimate: 8, },
+    order: 2,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let schedule = exchange_fixture(
+    [departure, light, heavy],
+    [0, 1, 1],
+    [20, 15],
+    20,
+  )
+  assert_true(exchange(schedule, 0, 15))
+  assert_eq(schedule.loads, [18, 17])
+  assert_eq(schedule.makespan, 18)
+  assert_eq(schedule.worker_of, [1, 1, 0])
+}
+
+///|
+test "exchange declines when no pair lowers the makespan" {
+  let jobs : Array[Job] = []
+  let departure : Placement = {
+    batch: { jobs, estimate: 10, },
+    order: 0,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let equal : Placement = {
+    batch: { jobs, estimate: 10, },
+    order: 1,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let tiny : Placement = {
+    batch: { jobs, estimate: 1, },
+    order: 2,
+    eligible: [0, 1],
+    mask: 3U,
+  }
+  let schedule = exchange_fixture(
+    [departure, equal, tiny],
+    [0, 1, 1],
+    [20, 20],
+    20,
+  )
+  assert_false(exchange(schedule, 0, 20))
+  assert_eq(schedule.loads, [20, 20])
+  assert_eq(schedule.makespan, 20)
+  assert_eq(schedule.worker_of, [0, 1, 1])
+}

@@ -400,6 +400,7 @@ fn eligibility_bound(
 ///|
 priv struct Schedule {
   options : Array[Placement]
+  estimates : Array[Int32]
   worker_of : Array[Int32]
   loads : Array[Int32]
   mut makespan : Int32
@@ -431,7 +432,13 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
     makespan = makespan.max(best_load)
     worker_of.push(best)
   }
-  { options, worker_of, loads, makespan, }
+  {
+    options,
+    estimates: options.map(option => option.batch.estimate),
+    worker_of,
+    loads,
+    makespan,
+  }
 }
 
 ///|
@@ -470,15 +477,23 @@ fn assign_homogeneous(
       parent /= 2
     }
   }
-  { options, worker_of, loads, makespan, }
+  {
+    options,
+    estimates: options.map(option => option.batch.estimate),
+    worker_of,
+    loads,
+    makespan,
+  }
 }
 
 ///|
 fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
   let loads = schedule.loads
+  let estimates = schedule.estimates
   let worker_of = schedule.worker_of
   let options = schedule.options
   let busiest_bit = 1U << busiest
+  let busiest_load = loads[busiest]
   let departures : Array[Int32] = []
   let arrivals : Array[Int32] = []
   for i, option in options {
@@ -499,18 +514,20 @@ fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
       break
     }
     let outgoing = options[i]
+    let outgoing_estimate = estimates[i]
+    let outgoing_mask = outgoing.mask
     for j in arrivals {
       if evaluated == pair_budget {
         break
       }
       evaluated += 1
       let destination = worker_of[j]
-      let delta = outgoing.batch.estimate - options[j].batch.estimate
-      if delta <= 0 || (outgoing.mask & (1U << destination)) == 0U {
+      let delta = outgoing_estimate - estimates[j]
+      if delta <= 0 || (outgoing_mask & (1U << destination)) == 0U {
         continue
       }
       let candidate = other_max
-        .max(loads[busiest] - delta)
+        .max(busiest_load - delta)
         .max(loads[destination] + delta)
       if candidate < best {
         best = candidate
@@ -554,7 +571,7 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
       if schedule.worker_of[i] != busiest {
         continue
       }
-      let estimate = option.batch.estimate
+      let estimate = schedule.estimates[i]
       let baseline = other_max.max(loads[busiest] - estimate)
       for destination in option.eligible {
         if destination == busiest {
