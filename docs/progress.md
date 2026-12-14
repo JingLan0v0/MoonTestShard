@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.62
+
+Published on 2026-12-14. Request reading iterates map entries directly and collects job and worker fields in one map pass before validating them in the original order. Same-process alternating measurements of read_request plus field verification on two already decoded 1024-job fixtures found order-adjusted elapsed-time reductions of about 5% for dense input and 20% for sparse input. The comparison excludes JSON decoding, planning and rendering. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49249063195) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.61
 
 Published on 2026-12-14. Scheduling reuses batch estimates and hoists repeated lookups in exchange while preserving the original swap search and ordering. In five local JS Release comparisons the 1024-job fixture changed from about 1.350 to 1.300 ms per plan. This is a small, fixture-specific observation. Public plan and direct exchange regression checks preserve the chosen swap and unchanged failure path. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49240525054) ran three shards and audited four checks.

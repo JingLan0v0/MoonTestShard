@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.62 publication on 2026-12-14
+
+Request reading iterates map entries directly and collects job and worker fields in one map pass before validating them in the original order. Same-process alternating measurements of read_request plus field verification on two already decoded 1024-job fixtures found order-adjusted elapsed-time reductions of about 5% for dense input and 20% for sparse input. The comparison excludes JSON decoding, planning and rendering. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49249063195) ran three shards and audited four checks.
+
+The release source `4a520530f7187feb633ac99bf47bc846c209eaee` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49249063182).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.62.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.62) and registry SHA-256 `6c9bcd3dab621c4973c0795087141b228524ac5cf56f38ec3480872881f18a15`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.61 publication on 2026-12-14
 
 Scheduling reuses batch estimates and hoists repeated lookups in exchange while preserving the original swap search and ordering. In five local JS Release comparisons the 1024-job fixture changed from about 1.350 to 1.300 ms per plan. This is a small, fixture-specific observation. Public plan and direct exchange regression checks preserve the chosen swap and unchanged failure path. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49240525054) ran three shards and audited four checks.
