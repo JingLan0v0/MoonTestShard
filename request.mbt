@@ -7,7 +7,7 @@ fn object(
   guard value is Object(obj) else {
     raise PlanError(kind + " must be an object")
   }
-  for key in obj.keys() {
+  for key, _ in obj {
     if !allowed.contains(key) {
       raise PlanError("unknown " + kind + " field: " + key)
     }
@@ -58,13 +58,26 @@ fn job_from_json(
   timing : Map[String, Int32]?,
 ) -> Job raise PlanError {
   let obj = object(value, "job", ["id", "duration_ms", "group", "requires"])
-  let group = obj.get("group").map(value => text(Some(value), "group"))
-  let id = text(obj.get("id"), "job id")
+  let mut raw_id : Json? = None
+  let mut raw_group : Json? = None
+  let mut raw_duration : Json? = None
+  let mut raw_requires : Json? = None
+  for key, item in obj {
+    match key {
+      "id" => raw_id = Some(item)
+      "duration_ms" => raw_duration = Some(item)
+      "group" => raw_group = Some(item)
+      "requires" => raw_requires = Some(item)
+      _ => ()
+    }
+  }
+  let group = raw_group.map(value => text(Some(value), "group"))
+  let id = text(raw_id, "job id")
   let estimate = match timing {
     Some(estimates) => estimates.get(id)
     None => None
   }
-  let original = obj.get("duration_ms")
+  let original = raw_duration
   let duration = if estimate is Some(_) && original is Some(Null) {
     None
   } else {
@@ -81,17 +94,23 @@ fn job_from_json(
       duration
     },
     group,
-    requires: labels(obj.get("requires"), "requires"),
+    requires: labels(raw_requires, "requires"),
   }
 }
 
 ///|
 fn worker_from_json(value : Json) -> Worker raise PlanError {
   let obj = object(value, "worker", ["id", "labels"])
-  {
-    id: text(obj.get("id"), "worker id"),
-    labels: labels(obj.get("labels"), "labels"),
+  let mut raw_id : Json? = None
+  let mut raw_labels : Json? = None
+  for key, item in obj {
+    match key {
+      "id" => raw_id = Some(item)
+      "labels" => raw_labels = Some(item)
+      _ => ()
+    }
   }
+  { id: text(raw_id, "worker id"), labels: labels(raw_labels, "labels"), }
 }
 
 ///|
