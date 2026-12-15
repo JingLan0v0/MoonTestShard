@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.64 publication on 2026-12-15
+
+This release reduces allocations in request parsing and scheduling. Five local paired JS release comparisons measured about 31% lower median request-read time and 8–11% lower median planning time on the selected fixtures. Fixture outputs matched the previous release. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49542774140) ran three shards and audited four checks.
+
+The release source `78e7a1a17b3288caf2be2dfda6fa0a828c42f5af` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49542774169).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.64.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.64) and registry SHA-256 `eaa6f04ef676cd5785147b3c93bf1880fec3a35f42003c89804ee995ee0ce548`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.63 publication on 2026-12-15
 
 Timing override parsing reserves the incoming timing map capacity before inserting entries. On the local JS release fixture with 1024 jobs and 1024 timing entries, six paired batches measured about 14% less time for reading an already decoded timed request and 8% less time for the already decoded timed request, plan and report together. Each fixture output was checked outside the timed loop. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49457602850) ran three shards and audited four checks.
