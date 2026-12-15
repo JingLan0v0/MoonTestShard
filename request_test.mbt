@@ -83,6 +83,12 @@ test "unknown job and worker fields are reported by name" {
     "unknown worker field: bogus",
   )
   assert_eq(
+    request_error(
+      "{\"jobs\":[{\"id\":\"a\",\"bogus\":1}],\"workers\":[{\"id\":\"w\",\"bogus\":1}]}",
+    ),
+    "unknown job field: bogus",
+  )
+  assert_eq(
     request_error("{\"jobs\":[{\"id\":\"a\"}],\"workers\":[{\"labels\":[]}]}"),
     "worker id must be a string of 1..128 UTF-16 units",
   )

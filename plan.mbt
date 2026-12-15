@@ -6,18 +6,36 @@ priv struct Batch {
 
 ///|
 fn group_jobs(jobs : Array[Job], default_duration : Int32) -> Array[Batch] {
-  let groups : Map[String, Batch] = Map([])
+  let mut groups : Map[String, Batch]? = None
   let batches : Array[Batch] = []
   for job in jobs {
     let estimate = job.duration_ms.unwrap_or(default_duration)
-    if job.group is Some(name) && groups.get(name) is Some(batch) {
-      batch.jobs.push(job)
-      batch.estimate += estimate
-    } else {
-      let batch : Batch = { jobs: [job], estimate, }
-      batches.push(batch)
-      if job.group is Some(name) {
-        groups[name] = batch
+    match job.group {
+      Some(name) =>
+        match groups {
+          Some(map) =>
+            match map.get(name) {
+              Some(batch) => {
+                batch.jobs.push(job)
+                batch.estimate += estimate
+              }
+              None => {
+                let batch : Batch = { jobs: [job], estimate, }
+                batches.push(batch)
+                map[name] = batch
+              }
+            }
+          None => {
+            let batch : Batch = { jobs: [job], estimate, }
+            batches.push(batch)
+            let map : Map[String, Batch] = Map([])
+            map[name] = batch
+            groups = Some(map)
+          }
+        }
+      None => {
+        let batch : Batch = { jobs: [job], estimate, }
+        batches.push(batch)
       }
     }
   }
@@ -37,7 +55,7 @@ fn placements(
   batches : Array[Batch],
   workers : Array[Worker],
 ) -> Array[Placement] raise PlanError {
-  let label_workers : Map[String, UInt32] = Map([])
+  let label_workers : Map[String, UInt32] = Map([], capacity=workers.length())
   let mut all_workers = 0U
   for i, worker in workers {
     let bit = 1U << i
@@ -49,7 +67,8 @@ fn placements(
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let mut last_mask = 0U
   let mut last_eligible : Array[Int32] = []
-  let result = batches.mapi((order, batch) => {
+  let result : Array[Placement] = Array(capacity=batches.length())
+  for order, batch in batches {
     let mut mask = all_workers
     for job in batch.jobs {
       for label in job.requires {
@@ -64,13 +83,13 @@ fn placements(
       }
       raise PlanError("no eligible worker for " + label)
     }
-    let eligible = if last_eligible.length() > 0 && mask == last_mask {
+    let eligible = if mask == last_mask {
       last_eligible
     } else {
       let indices = match eligible_workers.get(mask) {
         Some(indices) => indices
         None => {
-          let created : Array[Int32] = []
+          let created : Array[Int32] = Array(capacity=mask.popcnt())
           let mut remaining = mask
           while remaining != 0U {
             created.push(remaining.ctz())
@@ -84,18 +103,18 @@ fn placements(
       last_eligible = indices
       indices
     }
-    { batch, order, eligible, mask, }
-  })
+    result.push({ batch, order, eligible, mask, })
+  }
   result.sort_by((a, b) => {
-    let limit = a.eligible.length().compare(b.eligible.length())
+    let limit = a.eligible.length() - b.eligible.length()
     if limit != 0 {
       return limit
     }
-    let duration = b.batch.estimate.compare(a.batch.estimate)
+    let duration = b.batch.estimate - a.batch.estimate
     if duration != 0 {
       return duration
     }
-    a.order.compare(b.order)
+    a.order - b.order
   })
   result
 }
@@ -165,7 +184,7 @@ fn sparse_workloads(
 ) -> SparseWork {
   let distinct = workloads.length()
   if distinct < 64 {
-    let entries : Array[(UInt32, Int32)] = []
+    let entries : Array[(UInt32, Int32)] = Array(capacity=distinct)
     for mask, workload in workloads {
       entries.push((mask, workload.duration))
     }
@@ -212,8 +231,11 @@ fn work_bound(
     let (end, exact) = if sparse.ends_by_count.is_empty() {
       (sparse.entries.length(), 0)
     } else {
-      let exact = workloads.get(mask).map(workload => workload.duration)
-      (sparse.ends_by_count[count - 1], exact.unwrap_or(0))
+      let exact = match workloads.get(mask) {
+        Some(workload) => workload.duration
+        None => 0
+      }
+      (sparse.ends_by_count[count - 1], exact)
     }
     let mut sum = exact
     for entry in sparse.entries[0:end] {
@@ -412,12 +434,13 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
   let loads = Array::make(worker_count, 0)
   let mut makespan = 0
   for option in options {
-    let mut best = option.eligible[0]
-    let mut best_load = loads[best]
+    let mut best = option.eligible.unsafe_get(0)
+    let mut best_load = loads.unsafe_get(best)
     if best_load != 0 {
-      for slot in 1..<option.eligible.length() {
-        let index = option.eligible[slot]
-        let load = loads[index]
+      let slot_count = option.eligible.length()
+      for slot in 1..<slot_count {
+        let index = option.eligible.unsafe_get(slot)
+        let load = loads.unsafe_get(index)
         if load < best_load {
           best = index
           best_load = load
@@ -428,7 +451,7 @@ fn assign(options : Array[Placement], worker_count : Int32) -> Schedule {
       }
     }
     best_load += option.batch.estimate
-    loads[best] = best_load
+    loads.unsafe_set(best, best_load)
     makespan = makespan.max(best_load)
     worker_of.push(best)
   }
@@ -449,15 +472,6 @@ fn assign_homogeneous(
   let worker_of : Array[Int32] = []
   let loads = Array::make(worker_count, 0)
   let tree = FixedArray::make(worker_count * 2, 0)
-  fn winner(left : Int32, right : Int32) -> Int32 {
-    let left_load = loads[left]
-    let right_load = loads[right]
-    if left_load < right_load || (left_load == right_load && left < right) {
-      left
-    } else {
-      right
-    }
-  }
   for worker in 0..<worker_count {
     tree[worker_count + worker] = worker
   }
@@ -468,12 +482,22 @@ fn assign_homogeneous(
   let mut makespan = 0
   for option in options {
     let worker = tree[1]
-    loads[worker] += option.batch.estimate
-    makespan = makespan.max(loads[worker])
+    let worker_load = loads.unsafe_get(worker) + option.batch.estimate
+    loads.unsafe_set(worker, worker_load)
+    makespan = makespan.max(worker_load)
     worker_of.push(worker)
     let mut parent = (worker_count + worker) / 2
     while parent > 0 {
-      tree[parent] = winner(tree[parent * 2], tree[parent * 2 + 1])
+      let left = tree[parent * 2]
+      let right = tree[parent * 2 + 1]
+      let left_load = loads.unsafe_get(left)
+      let right_load = loads.unsafe_get(right)
+      tree[parent] = if left_load < right_load ||
+        (left_load == right_load && left < right) {
+        left
+      } else {
+        right
+      }
       parent /= 2
     }
   }
@@ -521,9 +545,12 @@ fn exchange(schedule : Schedule, busiest : Int32, other_max : Int32) -> Bool {
         break
       }
       evaluated += 1
-      let destination = worker_of[j]
       let delta = outgoing_estimate - estimates[j]
-      if delta <= 0 || (outgoing_mask & (1U << destination)) == 0U {
+      if delta <= 0 {
+        continue
+      }
+      let destination = worker_of[j]
+      if (outgoing_mask & (1U << destination)) == 0U {
         continue
       }
       let candidate = other_max
@@ -566,7 +593,7 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
       break
     }
     let mut best = schedule.makespan
-    let mut relocation : (Int32, Int32)? = None
+    let mut relocation : (Int32, Int32, Int32)? = None
     for i, option in schedule.options {
       if schedule.worker_of[i] != busiest {
         continue
@@ -580,17 +607,16 @@ fn improve(schedule : Schedule, lower_bound : Int32) -> Unit {
         let candidate = baseline.max(loads[destination] + estimate)
         if candidate < best {
           best = candidate
-          relocation = Some((i, destination))
+          relocation = Some((i, destination, estimate))
         }
       }
     }
-    guard relocation is Some((i, destination)) else {
+    guard relocation is Some((i, destination, estimate)) else {
       if exchange(schedule, busiest, other_max) {
         continue
       }
       break
     }
-    let estimate = schedule.options[i].batch.estimate
     loads[busiest] -= estimate
     loads[destination] += estimate
     schedule.worker_of[i] = destination
@@ -1227,20 +1253,31 @@ fn fit_worker_budgets(schedule : Schedule, budget : Int32) -> Unit {
 
 ///|
 fn make_shards(schedule : Schedule, workers : Array[Worker]) -> Array[Shard] {
-  let assignments : Array[Array[String]] = Array::makei(workers.length(), _ => {
-    []
-  })
+  let assignments : Array[Array[String]] = Array(capacity=workers.length())
+  let per_worker = (schedule.options.length() + workers.length() - 1) /
+    workers.length()
+  for _ in 0..<workers.length() {
+    assignments.push(Array(capacity=per_worker))
+  }
   for i, option in schedule.options {
-    let jobs = assignments[schedule.worker_of[i]]
-    for job in option.batch.jobs {
-      jobs.push(job.id)
+    let jobs = assignments.unsafe_get(schedule.worker_of.unsafe_get(i))
+    if option.batch.jobs.length() == 1 {
+      jobs.push(option.batch.jobs.unsafe_get(0).id)
+    } else {
+      for job in option.batch.jobs {
+        jobs.push(job.id)
+      }
     }
   }
-  workers.mapi((i, worker) => {
-    worker: worker.id,
-    jobs: assignments[i],
-    estimated_ms: schedule.loads[i],
-  })
+  let shards : Array[Shard] = Array(capacity=workers.length())
+  for i, worker in workers {
+    shards.push({
+      worker: worker.id,
+      jobs: assignments[i],
+      estimated_ms: schedule.loads.unsafe_get(i),
+    })
+  }
+  shards
 }
 
 ///|

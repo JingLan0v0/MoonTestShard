@@ -134,7 +134,7 @@ fn validate(request : Request) -> Unit raise PlanError {
   if request.budget_ms is Some(budget) && (budget < 0 || budget > 1024000000) {
     raise PlanError("invalid budget")
   }
-  let workers : Map[String, Bool] = Map([])
+  let workers : Map[String, Bool] = Map([], capacity=request.workers.length())
   let jobs : Map[String, Bool] = if request.jobs.length() >= 64 {
     Map([], capacity=request.jobs.length())
   } else {

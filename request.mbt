@@ -1,15 +1,15 @@
 ///|
-fn object(
-  value : Json,
-  kind : String,
-  allowed : Array[String],
-) -> Map[String, Json] raise PlanError {
+fn object(value : Json) -> Map[String, Json] raise PlanError {
   guard value is Object(obj) else {
-    raise PlanError(kind + " must be an object")
+    raise PlanError("request must be an object")
   }
   for key, _ in obj {
-    if !allowed.contains(key) {
-      raise PlanError("unknown " + kind + " field: " + key)
+    let allowed = key == "jobs" ||
+      key == "workers" ||
+      key == "default_duration_ms" ||
+      key == "budget_ms"
+    if !allowed {
+      raise PlanError("unknown request field: " + key)
     }
   }
   obj
@@ -57,7 +57,7 @@ fn job_from_json(
   value : Json,
   timing : Map[String, Int32]?,
 ) -> Job raise PlanError {
-  let obj = object(value, "job", ["id", "duration_ms", "group", "requires"])
+  guard value is Object(obj) else { raise PlanError("job must be an object") }
   let mut raw_id : Json? = None
   let mut raw_group : Json? = None
   let mut raw_duration : Json? = None
@@ -68,7 +68,7 @@ fn job_from_json(
       "duration_ms" => raw_duration = Some(item)
       "group" => raw_group = Some(item)
       "requires" => raw_requires = Some(item)
-      _ => ()
+      _ => raise PlanError("unknown job field: " + key)
     }
   }
   let group = raw_group.map(value => text(Some(value), "group"))
@@ -100,14 +100,16 @@ fn job_from_json(
 
 ///|
 fn worker_from_json(value : Json) -> Worker raise PlanError {
-  let obj = object(value, "worker", ["id", "labels"])
+  guard value is Object(obj) else {
+    raise PlanError("worker must be an object")
+  }
   let mut raw_id : Json? = None
   let mut raw_labels : Json? = None
   for key, item in obj {
     match key {
       "id" => raw_id = Some(item)
       "labels" => raw_labels = Some(item)
-      _ => ()
+      _ => raise PlanError("unknown worker field: " + key)
     }
   }
   { id: text(raw_id, "worker id"), labels: labels(raw_labels, "labels"), }
@@ -133,9 +135,7 @@ fn read_request_impl(
   value : Json,
   timing : Map[String, Int32]?,
 ) -> Request raise PlanError {
-  let obj = object(value, "request", [
-    "jobs", "workers", "default_duration_ms", "budget_ms",
-  ])
+  let obj = object(value)
   guard obj.get("jobs") is Some(Array(jobs)) &&
     jobs.length() <= 1024 &&
     obj.get("workers") is Some(Array(workers)) &&
@@ -143,9 +143,17 @@ fn read_request_impl(
     workers.length() <= 32 else {
     raise PlanError("require 0..1024 jobs and 1..32 workers")
   }
+  let parsed_jobs : Array[Job] = Array(capacity=jobs.length())
+  for job in jobs {
+    parsed_jobs.push(job_from_json(job, timing))
+  }
+  let parsed_workers : Array[Worker] = Array(capacity=workers.length())
+  for worker in workers {
+    parsed_workers.push(worker_from_json(worker))
+  }
   {
-    jobs: jobs.map(job => job_from_json(job, timing)),
-    workers: workers.map(worker_from_json),
+    jobs: parsed_jobs,
+    workers: parsed_workers,
     default_duration_ms: optional_int(
       obj.get("default_duration_ms"),
       "default_duration_ms",
@@ -194,15 +202,20 @@ fn count(n : Int32) -> Json {
 
 ///|
 pub fn report(value : Plan) -> Json {
-  let shards = value.shards.map(shard => {
-    Json::object(
-      Map([
-        ("worker", Json::string(shard.worker)),
-        ("jobs", Json::array(shard.jobs.map(Json::string))),
-        ("estimated_ms", count(shard.estimated_ms)),
-      ]),
+  let shards : Array[Json] = Array(capacity=value.shards.length())
+  let shard_count = value.shards.length()
+  for shard_index in 0..<shard_count {
+    let shard = value.shards.unsafe_get(shard_index)
+    shards.push(
+      Json::object(
+        Map([
+          ("worker", Json::string(shard.worker)),
+          ("jobs", Json::array(shard.jobs.map(Json::string))),
+          ("estimated_ms", count(shard.estimated_ms)),
+        ]),
+      ),
     )
-  })
+  }
   Json::object(
     Map([
       ("shards", Json::array(shards)),
