@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.63 publication on 2026-12-15
+
+Timing override parsing reserves the incoming timing map capacity before inserting entries. On the local JS release fixture with 1024 jobs and 1024 timing entries, six paired batches measured about 14% less time for reading an already decoded timed request and 8% less time for the already decoded timed request, plan and report together. Each fixture output was checked outside the timed loop. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49457602850) ran three shards and audited four checks.
+
+The release source `50a80e8a8393e52af58f838f78531e852904cd25` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49457602817).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.63.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.63) and registry SHA-256 `18e3dfac4fd8943623449636d1519467251d612c282dac31901f30eb7b02a196`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.62 publication on 2026-12-14
 
 Request reading iterates map entries directly and collects job and worker fields in one map pass before validating them in the original order. Same-process alternating measurements of read_request plus field verification on two already decoded 1024-job fixtures found order-adjusted elapsed-time reductions of about 5% for dense input and 20% for sparse input. The comparison excludes JSON decoding, planning and rendering. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49249063195) ran three shards and audited four checks.

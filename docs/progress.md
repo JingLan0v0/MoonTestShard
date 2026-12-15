@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.63
+
+Published on 2026-12-15. Timing override parsing reserves the incoming timing map capacity before inserting entries. On the local JS release fixture with 1024 jobs and 1024 timing entries, six paired batches measured about 14% less time for reading an already decoded timed request and 8% less time for the already decoded timed request, plan and report together. Each fixture output was checked outside the timed loop. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49457602850) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.62
 
 Published on 2026-12-14. Request reading iterates map entries directly and collects job and worker fields in one map pass before validating them in the original order. Same-process alternating measurements of read_request plus field verification on two already decoded 1024-job fixtures found order-adjusted elapsed-time reductions of about 5% for dense input and 20% for sparse input. The comparison excludes JSON decoding, planning and rendering. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49249063195) ran three shards and audited four checks.
