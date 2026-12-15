@@ -168,7 +168,7 @@ pub fn read_request_with_timing(
   guard timing is Object(entries) && entries.length() <= 1024 else {
     raise PlanError("timing estimates must be a job-to-duration object")
   }
-  let estimates : Map[String, Int32] = Map([])
+  let estimates : Map[String, Int32] = Map([], capacity=entries.length())
   for id, value in entries {
     guard valid_name(id) &&
       optional_int(Some(value), "timing estimate") is Some(duration) &&
