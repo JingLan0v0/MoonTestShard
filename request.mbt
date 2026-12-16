@@ -1,18 +1,22 @@
 ///|
-fn object(value : Json) -> Map[String, Json] raise PlanError {
+fn object(value : Json) -> (Json?, Json?, Json?, Json?) raise PlanError {
   guard value is Object(obj) else {
     raise PlanError("request must be an object")
   }
-  for key, _ in obj {
-    let allowed = key == "jobs" ||
-      key == "workers" ||
-      key == "default_duration_ms" ||
-      key == "budget_ms"
-    if !allowed {
-      raise PlanError("unknown request field: " + key)
+  let mut jobs : Json? = None
+  let mut workers : Json? = None
+  let mut default_duration : Json? = None
+  let mut budget : Json? = None
+  for key, item in obj {
+    match key {
+      "jobs" => jobs = Some(item)
+      "workers" => workers = Some(item)
+      "default_duration_ms" => default_duration = Some(item)
+      "budget_ms" => budget = Some(item)
+      _ => raise PlanError("unknown request field: " + key)
     }
   }
-  obj
+  (jobs, workers, default_duration, budget)
 }
 
 ///|
@@ -28,13 +32,13 @@ fn optional_int(value : Json?, field : String) -> Int32? raise PlanError {
   if value is None {
     return None
   }
-  guard value is Some(Number(n, repr~)) &&
-    n >= 0.0 &&
-    n <= 1024000000.0 &&
-    n == n.floor() else {
+  guard value is Some(Number(n, repr~)) && n >= 0.0 && n <= 1024000000.0 else {
     raise PlanError(field + " must be a nonnegative integer")
   }
   let result = n.to_int()
+  if result.to_double() != n {
+    raise PlanError(field + " must be a nonnegative integer")
+  }
   if repr is Some(s) && s != result.to_string() && !(result == 0 && s == "-0") {
     raise PlanError(field + " must use a plain integer spelling")
   }
@@ -66,12 +70,15 @@ fn job_from_json(
     match key {
       "id" => raw_id = Some(item)
       "duration_ms" => raw_duration = Some(item)
-      "group" => raw_group = Some(item)
       "requires" => raw_requires = Some(item)
+      "group" => raw_group = Some(item)
       _ => raise PlanError("unknown job field: " + key)
     }
   }
-  let group = raw_group.map(value => text(Some(value), "group"))
+  let group = match raw_group {
+    Some(value) => Some(text(Some(value), "group"))
+    None => None
+  }
   let id = text(raw_id, "job id")
   let estimate = match timing {
     Some(estimates) => estimates.get(id)
@@ -135,15 +142,16 @@ fn read_request_impl(
   value : Json,
   timing : Map[String, Int32]?,
 ) -> Request raise PlanError {
-  let obj = object(value)
-  guard obj.get("jobs") is Some(Array(jobs)) &&
-    jobs.length() <= 1024 &&
-    obj.get("workers") is Some(Array(workers)) &&
-    workers.length() >= 1 &&
-    workers.length() <= 32 else {
+  let (raw_jobs, raw_workers, raw_default_duration, raw_budget) = object(value)
+  guard raw_jobs is Some(Array(jobs)) && raw_workers is Some(Array(workers)) else {
     raise PlanError("require 0..1024 jobs and 1..32 workers")
   }
-  let parsed_jobs : Array[Job] = Array(capacity=jobs.length())
+  let job_count = jobs.length()
+  let worker_count = workers.length()
+  if job_count > 1024 || worker_count < 1 || worker_count > 32 {
+    raise PlanError("require 0..1024 jobs and 1..32 workers")
+  }
+  let parsed_jobs : Array[Job] = Array(capacity=job_count)
   for job in jobs {
     parsed_jobs.push(job_from_json(job, timing))
   }
@@ -155,10 +163,9 @@ fn read_request_impl(
     jobs: parsed_jobs,
     workers: parsed_workers,
     default_duration_ms: optional_int(
-      obj.get("default_duration_ms"),
-      "default_duration_ms",
+      raw_default_duration, "default_duration_ms",
     ).unwrap_or(1000),
-    budget_ms: optional_int(obj.get("budget_ms"), "budget_ms"),
+    budget_ms: optional_int(raw_budget, "budget_ms"),
   }
 }
 
@@ -219,12 +226,22 @@ pub fn report(value : Plan) -> Json {
   Json::object(
     Map([
       ("shards", Json::array(shards)),
-      ("estimated_jobs", Json::array(value.estimated_jobs.map(Json::string))),
+      (
+        "estimated_jobs",
+        if value.estimated_jobs.is_empty() {
+          Json::array([])
+        } else {
+          Json::array(value.estimated_jobs.map(Json::string))
+        },
+      ),
       ("makespan_ms", count(value.makespan_ms)),
       ("lower_bound_ms", count(value.lower_bound_ms)),
       (
         "within_budget",
-        value.within_budget.map(Json::boolean).unwrap_or(Json::null()),
+        match value.within_budget {
+          Some(flag) => Json::boolean(flag)
+          None => Json::null()
+        },
       ),
     ]),
   )
