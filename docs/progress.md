@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.66
+
+Published on 2026-12-16. Placement calculation reuses up to four single-label worker masks within one call. Paired local JS Release tests on the selected four-label fixture observed a small median reduction, and the sixteen-label control retained identical output without a consistent slowdown. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49802227305) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.65
 
 Published on 2026-12-16. This release reduces repeated lookups and allocations in request parsing and scheduling. Three local alternating JS Release pairs on the timed-request fixture measured about 3% lower paired median read time with identical results. Other measured planning and report fixtures showed small changes within run-to-run variation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49756357686) ran three shards and audited four checks.
