@@ -753,3 +753,36 @@ test "a plan that needs a swap beats the plan without exchange" {
   let assigned = result.shards.map(shard => shard.jobs)
   assert_eq(assigned[0].length() + assigned[1].length(), 5)
 }
+
+///|
+test "placement label cache keeps plans beyond four distinct labels" {
+  let labels = ["l0", "l1", "l2", "l3", "l4", "l5"]
+  let workers : Array[@testshard.Worker] = Array::makei(labels.length(), i => {
+    id: "w" + i.to_string(),
+    labels: [labels[i]],
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(12, i => {
+    let label = labels[i % labels.length()]
+    {
+      id: "j" + i.to_string(),
+      duration_ms: Some(3),
+      group: None,
+      requires: [label],
+    }
+  })
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: None,
+  })
+  assert_eq(result.makespan_ms, 6)
+  assert_eq(result.shards.map(shard => shard.jobs), [
+    ["j0", "j6"],
+    ["j1", "j7"],
+    ["j2", "j8"],
+    ["j3", "j9"],
+    ["j4", "j10"],
+    ["j5", "j11"],
+  ])
+}

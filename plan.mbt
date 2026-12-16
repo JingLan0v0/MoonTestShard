@@ -67,13 +67,34 @@ fn placements(
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let mut last_mask = 0U
   let mut last_eligible : Array[Int32] = []
+  let cached_labels : Array[String] = []
+  let cached_masks : Array[UInt32] = []
   let result : Array[Placement] = Array(capacity=batches.length())
   for order, batch in batches {
     let mut mask = all_workers
     for job in batch.jobs {
       let required = job.requires
       if required.length() == 1 {
-        mask = mask & label_workers.get(required.unsafe_get(0)).unwrap_or(0U)
+        let label = required.unsafe_get(0)
+        let mut cached : UInt32? = None
+        for cache_index in 0..<cached_labels.length() {
+          if cached_labels.unsafe_get(cache_index) == label {
+            cached = Some(cached_masks.unsafe_get(cache_index))
+            break
+          }
+        }
+        let workers_for_label = match cached {
+          Some(value) => value
+          None => {
+            let value = label_workers.get(label).unwrap_or(0U)
+            if cached_labels.length() < 4 {
+              cached_labels.push(label)
+              cached_masks.push(value)
+            }
+            value
+          }
+        }
+        mask = mask & workers_for_label
       } else {
         for label in required {
           mask = mask & label_workers.get(label).unwrap_or(0U)
