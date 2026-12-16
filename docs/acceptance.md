@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.65 publication on 2026-12-16
+
+This release reduces repeated lookups and allocations in request parsing and scheduling. Three local alternating JS Release pairs on the timed-request fixture measured about 3% lower paired median read time with identical results. Other measured planning and report fixtures showed small changes within run-to-run variation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49756357686) ran three shards and audited four checks.
+
+The release source `57f38c0208f337c77a0f40e4217b18bb842dce87` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49756357806).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.65.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.65) and registry SHA-256 `26a3fa9e0cd3159f15c08668f6ab141475304e9b6612b287142083870fb86055`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.64 publication on 2026-12-15
 
 This release reduces allocations in request parsing and scheduling. Five local paired JS release comparisons measured about 31% lower median request-read time and 8–11% lower median planning time on the selected fixtures. Fixture outputs matched the previous release. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49542774140) ran three shards and audited four checks.
