@@ -1180,8 +1180,8 @@ test "separate pools retain rank and rounded bounds and a later overlap is detec
 }
 
 ///|
-test "a repeated wide requirement still checks the job and each later list" {
-  for size in [9, 16] {
+test "a repeated requirement still checks the job and each later list" {
+  for size in [5, 6, 7, 8, 9, 16] {
     let input = label_request(size)
     let jobs = input.jobs
     let observed = @testshard.plan(input)
@@ -1380,4 +1380,153 @@ test "forced batches use their actual peak and a new flexible batch permits bala
   let empty = @testshard.plan({ ..request, jobs: [], budget_ms: None, })
   assert_eq(empty.within_budget, None)
   assert_eq(empty.lower_bound_ms, 0)
+}
+
+///|
+test "identical requirements cycle through eligible workers and retain idle shards" {
+  let source =
+    #|{"workers":[{"id":"z","labels":["gpu","linux"]},{"id":"b","labels":["linux"]},{"id":"a","labels":["linux","gpu","ssd"]}],"jobs":[{"id":"z","requires":["gpu","linux"]},{"id":"a","duration_ms":7,"requires":["gpu","linux"]},{"id":"d","requires":["gpu","linux"]}],"default_duration_ms":7,"budget_ms":13}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(input)
+  assert_eq(result.shards.map(s => s.worker), ["a", "b", "z"])
+  assert_eq(result.shards.map(s => s.jobs), [["a", "z"], [], ["d"]])
+  assert_eq(result.shards.map(s => s.estimated_ms), [14, 0, 7])
+  assert_eq(result.estimated_jobs, ["d", "z"])
+  assert_eq(result.lower_bound_ms, 14)
+  assert_eq(result.makespan_ms, 14)
+  assert_eq(result.within_budget, Some(false))
+  assert_eq(
+    @testshard.plan({ ..input, budget_ms: Some(14), }).within_budget,
+    Some(true),
+  )
+  input.workers[0].labels.clear()
+  assert_eq(@testshard.plan(input).makespan_ms, 21)
+  input.workers[2].labels.clear()
+  assert_eq(
+    try {
+      @testshard.plan(input) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "no eligible worker for job a",
+  )
+  assert_eq(input.jobs.map(j => j.id), ["z", "a", "d"])
+}
+
+///|
+test "equal grouped estimates share a cycle even with different requirement lists" {
+  let source =
+    #|{"workers":[{"id":"x","labels":["a","b"]},{"id":"y"},{"id":"z","labels":["b","a"]}],"jobs":[{"id":"d","group":"pair","requires":["a"]},{"id":"b","requires":["a","b"],"duration_ms":6},{"id":"c","requires":["a"],"duration_ms":6},{"id":"a","group":"pair","requires":["b"]}],"default_duration_ms":3,"budget_ms":12}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(input)
+  assert_eq(result.shards.map(s => s.jobs), [["a", "d", "c"], [], ["b"]])
+  assert_eq(result.estimated_jobs, ["a", "d"])
+  assert_eq(result.lower_bound_ms, 12)
+  assert_eq(result.within_budget, Some(true))
+}
+
+///|
+test "a common prefix still participates in duplicate checks on a longer suffix" {
+  let request = label_request(8)
+  request.jobs[0] = {
+    ..request.jobs[0],
+    requires: ["l0", "l1", "l2", "l3", "l4"],
+  }
+  assert_eq(@testshard.plan(request).makespan_ms, 320)
+  request.jobs[1].requires[6] = "l1"
+  request.jobs[1].requires[7] = ""
+  assert_eq(
+    try {
+      @testshard.plan(request) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate required label: l1",
+  )
+}
+
+///|
+test "an unordered group can resume after other groups and independent jobs" {
+  let source =
+    #|{"workers":[{"id":"a","labels":["cpu"]},{"id":"b","labels":["ssd"]}],"jobs":[{"id":"g","group":"z","requires":["ssd"]},{"id":"a","group":"z"},{"id":"b","group":"z","duration_ms":3},{"id":"c","group":"a","requires":["cpu"]},{"id":"d","duration_ms":7},{"id":"e","duration_ms":5},{"id":"f","group":"z"}],"default_duration_ms":2,"budget_ms":12}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(input)
+  assert_eq(result.estimated_jobs, ["a", "c", "f", "g"])
+  assert_eq(result.shards[1].jobs, ["a", "b", "f", "g"])
+  assert_eq(result.shards[0].jobs, ["c", "d", "e"])
+  assert_eq(result.makespan_ms, 14)
+  assert_eq(result.within_budget, Some(false))
+}
+
+///|
+test "a delayed requirement still reaches worker 31 and idle labels are validated" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    id: (100 + i).to_string(),
+    labels: ["pool" + i.to_string()],
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(32, i => {
+    id: (200 + i).to_string(),
+    duration_ms: Some(32 - i),
+    requires: [],
+    group: None,
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 10,
+    budget_ms: Some(32),
+  }
+  let first = @testshard.plan(request)
+  assert_eq(first.shards[31].jobs, ["231"])
+  jobs[31].requires.push("pool31")
+  let second = @testshard.plan(request)
+  assert_eq(second.shards[31].jobs, ["231"])
+  assert_eq(second.within_budget, Some(true))
+  jobs[31].requires.clear()
+  workers[0].labels.push("pool0")
+  assert_eq(
+    try {
+      @testshard.plan(request) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate worker label: pool0",
+  )
+}
+
+///|
+test "budget search reconstructs the first reachable subset across duration scales" {
+  let durations = [
+    2325, 1919, 2024, 1844, 904, 3164, 3323, 2082, 3148, 1937, 1940, 1445, 2421,
+    1381, 941, 2315, 1900, 2276, 2123, 838, 3283, 2352, 2145, 2283, 909, 1686, 2481,
+    3389, 2847, 2459,
+  ]
+  for factor in [1, 100] {
+    let jobs : Array[@testshard.Job] = Array::makei(durations.length(), i => {
+      id: (100 + i).to_string(),
+      duration_ms: Some(durations[i] * factor),
+      group: None,
+      requires: [],
+    })
+    let input : @testshard.Request = {
+      workers: [{ id: "a", labels: [], }, { id: "b", labels: [], }],
+      jobs,
+      default_duration_ms: 1,
+      budget_ms: Some(32042 * factor),
+    }
+    let result = @testshard.plan(input)
+    assert_eq(result.shards[0].jobs, [
+      "127", "106", "120", "108", "128", "126", "112", "100", "115", "123", "122",
+      "107",
+    ])
+    assert_eq(result.makespan_ms, 32042 * factor)
+    assert_eq(result.within_budget, Some(true))
+    assert_eq(
+      @testshard.plan({ ..input, budget_ms: Some(32042 * factor - 1), }).within_budget,
+      Some(false),
+    )
+  }
 }

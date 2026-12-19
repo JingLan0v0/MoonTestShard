@@ -122,7 +122,17 @@ fn validate_labels(
     }
     return
   }
-  for i, name in labels {
+  validate_label_suffix(labels, kind, 0)
+}
+
+///|
+fn validate_label_suffix(
+  labels : Array[String],
+  kind : String,
+  start : Int32,
+) -> Unit raise PlanError {
+  for i in start..<labels.length() {
+    let name = labels[i]
     if !valid_name(name) {
       raise PlanError("invalid or duplicate " + kind + ": " + name)
     }
@@ -194,6 +204,7 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
     Some(Map([]))
   }
   let mut previous : Array[String]? = None
+  let mut previous_short : Array[String] = []
   let mut label_uses : Map[String, LabelUse]? = None
   for index, job in request.jobs {
     if jobs is Some(seen) {
@@ -235,6 +246,14 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
         last.job_index = index
       }
       previous = Some(required)
+    } else if required.length() > 4 && required.length() <= 8 {
+      let limit = previous_short.length().min(required.length())
+      let mut prefix = 0
+      while prefix < limit && previous_short[prefix] == required[prefix] {
+        prefix += 1
+      }
+      validate_label_suffix(required, "required label", prefix)
+      previous_short = required
     } else {
       validate_labels(required, "required label")
     }

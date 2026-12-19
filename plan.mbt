@@ -43,22 +43,19 @@ fn group_jobs(jobs : Array[Job], default_duration : Int32) -> Array[Batch] {
     match job.group {
       Some(name) =>
         match groups {
-          Some(map) =>
-            match map.get(name) {
-              Some(batch) => {
-                batch.jobs.push(job)
-                batch.estimate += estimate
-              }
-              None => {
-                let batch : Batch = { jobs: [job], estimate, }
-                batches.push(batch)
-                map[name] = batch
-              }
-            }
+          Some(map) => {
+            let batch = map.get_or_init(name, () => {
+              let batch : Batch = { jobs: [], estimate: 0, }
+              batches.push(batch)
+              batch
+            })
+            batch.jobs.push(job)
+            batch.estimate += estimate
+          }
           None => {
             let batch : Batch = { jobs: [job], estimate, }
             batches.push(batch)
-            let map : Map[String, Batch] = Map([])
+            let map : Map[String, Batch] = Map([], capacity=jobs.length() / 2)
             map[name] = batch
             groups = Some(map)
           }
@@ -88,12 +85,8 @@ priv struct MultiLabelCache {
 }
 
 ///|
-fn placements(
-  batches : Array[Batch],
-  workers : Array[Worker],
-) -> Array[Placement] raise PlanError {
+fn index_labels(workers : Array[Worker]) -> Map[String, UInt32] {
   let label_workers : Map[String, UInt32] = Map([], capacity=workers.length())
-  let mut all_workers = 0U
   let mut i = 0
   while i < workers.length() {
     let labels = workers[i].labels
@@ -109,8 +102,17 @@ fn placements(
         previous | run_mask
       })
     }
-    all_workers = all_workers | mask
   }
+  label_workers
+}
+
+///|
+fn placements(
+  batches : Array[Batch],
+  workers : Array[Worker],
+) -> Array[Placement] raise PlanError {
+  let all_workers = 0xffffffffU >> (32 - workers.length())
+  let mut index : Map[String, UInt32]? = None
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let mut last_mask = 0U
   let mut last_eligible : Array[Int32] = []
@@ -123,6 +125,17 @@ fn placements(
     let mut mask = all_workers
     for job in batch.jobs {
       let required = job.requires
+      if required.is_empty() {
+        continue
+      }
+      let label_workers = match index {
+        Some(map) => map
+        None => {
+          let map = index_labels(workers)
+          index = Some(map)
+          map
+        }
+      }
       if required.length() == 1 {
         let label = required.unsafe_get(0)
         let mut cached : UInt32? = None
@@ -144,7 +157,7 @@ fn placements(
           }
         }
         mask = mask & workers_for_label
-      } else if required.length() > 1 {
+      } else {
         let mut found : UInt32? = None
         if !multi_disabled {
           match multi_cache {
@@ -1162,12 +1175,17 @@ fn[Parents : BudgetParents] search_budget_subset(
   parents : Parents,
   unit : Int32,
 ) -> BudgetSearch {
-  let reachable = [0]
   let mut remaining = 65536
+  let reachable = if maximum < remaining && minimum >= 4096 {
+    Array::make(minimum, 0)
+  } else {
+    [0]
+  }
+  let mut count = 1
   let mut target = 0
   for i, index in flexible {
     let duration = options[index].batch.estimate / unit
-    let previous_count = reachable.length()
+    let previous_count = count
     for j in 0..<previous_count {
       if remaining == 0 {
         return LimitReached
@@ -1182,7 +1200,12 @@ fn[Parents : BudgetParents] search_budget_subset(
         target = next
         break
       }
-      reachable.push(next)
+      if count < reachable.length() {
+        reachable[count] = next
+      } else {
+        reachable.push(next)
+      }
+      count += 1
     }
     if target > 0 {
       break
@@ -1499,6 +1522,21 @@ fn uniform_plan(
 }
 
 ///|
+fn direct_assignment(options : Array[Placement]) -> Bool {
+  if options.is_empty() {
+    return false
+  }
+  let last = options[options.length() - 1]
+  if last.eligible.length() == 1 {
+    return true
+  }
+  let first = options[0]
+  options.all(option => {
+    option.mask == first.mask && option.batch.estimate == first.batch.estimate
+  })
+}
+
+///|
 /// Select a deterministic initial assignment and improve it with whole-group moves and exchanges.
 pub fn plan(request : Request) -> Plan raise PlanError {
   let jobs = validated_jobs(request)
@@ -1523,12 +1561,12 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   }
   let batches = group_jobs(jobs, request.default_duration_ms)
   let options = placements(batches, workers)
-  if !options.is_empty() && options[options.length() - 1].eligible.length() == 1 {
+  if direct_assignment(options) {
     let assigned : Array[Array[String]] = Array::makei(worker_count, _ => [])
     let loads = Array::make(worker_count, 0)
     let mut peak = 0
-    for option in options {
-      let worker = option.eligible[0]
+    for i, option in options {
+      let worker = option.eligible[i % option.eligible.length()]
       let ids = assigned[worker]
       for job in option.batch.jobs {
         ids.push(job.id)
