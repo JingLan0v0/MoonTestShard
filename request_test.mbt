@@ -144,3 +144,104 @@ test "timed duplicate jobs share estimates before duplicate rejection" {
   )
   assert_eq(timing_error(source, stale), "unknown job in timing estimates")
 }
+
+///|
+test "timing matches do not hide later errors or consume duplicate overrides" {
+  let source =
+    #|{"jobs":[{"id":"a","duration_ms":null},{"id":"a","duration_ms":0}],"workers":[{"id":"w"}]}
+  let timing =
+    #|{"a":9}
+  let stale =
+    #|{"a":9,"b":5}
+  assert_eq(timing_error(source, timing), "invalid duration: a")
+  assert_eq(timing_error(source, stale), "invalid duration: a")
+  assert_eq(
+    timing_error(source, "{}"),
+    "duration_ms must be a nonnegative integer",
+  )
+  let worker_error =
+    #|{"jobs":[{"id":"a"},{"id":"a"}],"workers":[{}]}
+  assert_eq(
+    timing_error(worker_error, stale),
+    "worker id must be a string of 1..128 UTF-16 units",
+  )
+  let sparse =
+    #|{"jobs":[{"id":"a"},{"id":"b"},{"id":"a"}],"workers":[{"id":"w"}]}
+  let value = @testshard.parse_json(sparse)
+  let estimates = @testshard.parse_json(timing)
+  for _ in 0..<2 {
+    let request = @testshard.read_request_with_timing(value, estimates)
+    assert_eq(request.jobs.map(job => job.duration_ms), [Some(9), None, Some(9)])
+  }
+}
+
+///|
+test "reports preserve field and shard order with independent mutable arrays" {
+  let jobs = ["b", "a"]
+  let plan : @testshard.Plan = {
+    shards: [
+      { worker: "w2", jobs, estimated_ms: 8, },
+      { worker: "w1", jobs: [], estimated_ms: 0, },
+    ],
+    estimated_jobs: jobs,
+    makespan_ms: 8,
+    lower_bound_ms: 4,
+    within_budget: Some(false),
+  }
+  let expected =
+    #|{"shards":[{"worker":"w2","jobs":["b","a"],"estimated_ms":8},{"worker":"w1","jobs":[],"estimated_ms":0}],"estimated_jobs":["b","a"],"makespan_ms":8,"lower_bound_ms":4,"within_budget":false}
+  let first = @testshard.report(plan)
+  let other = @testshard.report(plan)
+  assert_eq(first.stringify(), expected)
+  guard first is Object(fields) &&
+    fields.get("shards") is Some(Array(shards)) &&
+    shards[0] is Object(shard) &&
+    shard.get("jobs") is Some(Array(ids)) &&
+    fields.get("estimated_jobs") is Some(Array(estimated)) else {
+    fail("missing report fields")
+  }
+  ids[0] = Json::null()
+  assert_eq(estimated[0].stringify(), "\"b\"")
+  estimated.clear()
+  fields.clear()
+  assert_eq(jobs, ["b", "a"])
+  jobs.clear()
+  assert_eq(other.stringify(), expected)
+  let empty = @testshard.report({ ..plan, shards: [], within_budget: None, })
+  let expected_empty =
+    #|{"shards":[],"estimated_jobs":[],"makespan_ms":8,"lower_bound_ms":4,"within_budget":null}
+  assert_eq(empty.stringify(), expected_empty)
+}
+
+///|
+test "field walkers preserve insertion order, precedence and safe repeated reads" {
+  let top =
+    #|{"jobs":"not-an-array","z":42,"workers":[],"a":99}
+  let job =
+    #|{"jobs":[{"id":42,"z":42,"duration_ms":0,"a":9}],"workers":[{}]}
+  let worker =
+    #|{"jobs":[],"workers":[{"labels":7,"z":1,"a":2}]}
+  assert_eq(request_error(top), "unknown request field: z")
+  assert_eq(request_error(job), "unknown job field: z")
+  assert_eq(request_error(worker), "unknown worker field: z")
+  let bad_history =
+    #|{"z":0,"a":-1}
+  assert_eq(timing_error(job, bad_history), "invalid timing estimate: z")
+  let input = @testshard.parse_json(
+    (
+      #|{"workers":[{"labels":["cpu"],"id":"w"}],"jobs":[{"requires":["cpu"],"group":"g","duration_ms":null,"id":"a"}]}
+    ),
+  )
+  let history = @testshard.parse_json(
+    (
+      #|{"a":13}
+    ),
+  )
+  let first = @testshard.read_request_with_timing(input, history)
+  first.jobs[0].requires.clear()
+  first.workers[0].labels.clear()
+  let second = @testshard.read_request_with_timing(input, history)
+  assert_eq(second.jobs[0].duration_ms, Some(13))
+  assert_eq(second.jobs[0].requires, ["cpu"])
+  assert_eq(second.workers[0].labels, ["cpu"])
+}

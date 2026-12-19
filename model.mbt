@@ -115,14 +115,60 @@ fn validate_labels(
   if count > 16 {
     raise PlanError(kind + " accepts at most 16 labels")
   }
-  let seen : Map[String, Bool] = Map([], capacity=count)
-  for name in labels {
-    require_unique(seen, name, kind)
+  if count > 8 {
+    let seen : Map[String, Bool] = Map([], capacity=count)
+    for name in labels {
+      require_unique(seen, name, kind)
+    }
+    return
+  }
+  for i, name in labels {
+    if !valid_name(name) {
+      raise PlanError("invalid or duplicate " + kind + ": " + name)
+    }
+    for j in 0..<i {
+      if labels[j] == name {
+        raise PlanError("invalid or duplicate " + kind + ": " + name)
+      }
+    }
   }
 }
 
 ///|
-fn validate(request : Request) -> Unit raise PlanError {
+fn sorted_unique_jobs(jobs : Array[Job]) -> Array[Job]? {
+  let mut ordered = true
+  for i, job in jobs {
+    if !valid_name(job.id) {
+      return None
+    }
+    if ordered && i > 0 {
+      let order = jobs[i - 1].id.compare(job.id)
+      if order == 0 {
+        return None
+      }
+      ordered = order < 0
+    }
+  }
+  if ordered {
+    return Some(jobs)
+  }
+  let sorted = jobs.copy()
+  sorted.sort_by_key(job => job.id)
+  for i in 1..<sorted.length() {
+    if sorted[i - 1].id == sorted[i].id {
+      return None
+    }
+  }
+  Some(sorted)
+}
+
+///|
+priv struct LabelUse {
+  mut job_index : Int32
+}
+
+///|
+fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
   if request.jobs.length() > 1024 ||
     request.workers.length() < 1 ||
     request.workers.length() > 32 {
@@ -135,23 +181,63 @@ fn validate(request : Request) -> Unit raise PlanError {
     raise PlanError("invalid budget")
   }
   let workers : Map[String, Bool] = Map([], capacity=request.workers.length())
-  let jobs : Map[String, Bool] = if request.jobs.length() >= 64 {
-    Map([], capacity=request.jobs.length())
-  } else {
-    Map([])
-  }
   for worker in request.workers {
     require_unique(workers, worker.id, "worker")
     validate_labels(worker.labels, "worker label")
   }
-  for job in request.jobs {
-    require_unique(jobs, job.id, "job")
+  let sorted = sorted_unique_jobs(request.jobs)
+  let jobs : Map[String, Bool]? = if sorted is Some(_) {
+    None
+  } else if request.jobs.length() >= 64 {
+    Some(Map([], capacity=request.jobs.length()))
+  } else {
+    Some(Map([]))
+  }
+  let mut previous : Array[String]? = None
+  let mut label_uses : Map[String, LabelUse]? = None
+  for index, job in request.jobs {
+    if jobs is Some(seen) {
+      require_unique(seen, job.id, "job")
+    }
     if job.duration_ms is Some(n) && !duration_ok(n) {
       raise PlanError("invalid duration: " + job.id)
     }
     if job.group is Some(g) && !valid_name(g) {
       raise PlanError("invalid group: " + job.id)
     }
-    validate_labels(job.requires, "required label")
+    let required = job.requires
+    if required.is_empty() ||
+      (required.length() == 1 && valid_name(required[0])) {
+      continue
+    }
+    if required.length() > 8 && required.length() <= 16 {
+      if previous is Some(validated) && required == validated {
+        continue
+      }
+      let uses = match label_uses {
+        Some(map) => {
+          if map.length() > 32 * 16 {
+            map.clear()
+          }
+          map
+        }
+        None => {
+          let map : Map[String, LabelUse] = Map([], capacity=16)
+          label_uses = Some(map)
+          map
+        }
+      }
+      for name in required {
+        let last = uses.get_or_init(name, () => { job_index: -1, })
+        if !valid_name(name) || last.job_index == index {
+          raise PlanError("invalid or duplicate required label: " + name)
+        }
+        last.job_index = index
+      }
+      previous = Some(required)
+    } else {
+      validate_labels(required, "required label")
+    }
   }
+  sorted.unwrap_or(request.jobs)
 }

@@ -5,7 +5,37 @@ priv struct Batch {
 }
 
 ///|
+fn ordered_groups(jobs : Array[Job]) -> Bool {
+  let mut previous = ""
+  for job in jobs {
+    guard job.group is Some(name) else { return false }
+    if name != previous && name.compare(previous) < 0 {
+      return false
+    }
+    previous = name
+  }
+  true
+}
+
+///|
 fn group_jobs(jobs : Array[Job], default_duration : Int32) -> Array[Batch] {
+  if ordered_groups(jobs) {
+    let batches : Array[Batch] = []
+    let mut i = 0
+    while i < jobs.length() {
+      let first = jobs[i]
+      let members = [first]
+      let mut estimate = first.duration_ms.unwrap_or(default_duration)
+      i += 1
+      while i < jobs.length() && jobs[i].group == first.group {
+        members.push(jobs[i])
+        estimate += jobs[i].duration_ms.unwrap_or(default_duration)
+        i += 1
+      }
+      batches.push({ jobs: members, estimate, })
+    }
+    return batches
+  }
   let mut groups : Map[String, Batch]? = None
   let batches : Array[Batch] = []
   for job in jobs {
@@ -64,12 +94,22 @@ fn placements(
 ) -> Array[Placement] raise PlanError {
   let label_workers : Map[String, UInt32] = Map([], capacity=workers.length())
   let mut all_workers = 0U
-  for i, worker in workers {
-    let bit = 1U << i
-    all_workers = all_workers | bit
-    for label in worker.labels {
-      label_workers[label] = label_workers.get(label).unwrap_or(0U) | bit
+  let mut i = 0
+  while i < workers.length() {
+    let labels = workers[i].labels
+    let mut mask = 1U << i
+    i += 1
+    while i < workers.length() && workers[i].labels == labels {
+      mask = mask | (1U << i)
+      i += 1
     }
+    let run_mask = mask
+    for label in labels {
+      label_workers.update_or_default(label, run_mask, previous => {
+        previous | run_mask
+      })
+    }
+    all_workers = all_workers | mask
   }
   let eligible_workers : Map[UInt32, Array[Int32]] = Map([])
   let mut last_mask = 0U
@@ -413,14 +453,25 @@ fn eligibility_bound(
   if options.is_empty() || worker_count == 1 {
     return (total, 0)
   }
-  if options[0].eligible.length() == worker_count {
-    let mut lower = (total + worker_count - 1) / worker_count
-    let ranks = (options.length() + worker_count - 1) / worker_count
+  let width = options[0].eligible.length()
+  let mut same_pool = true
+  if width != worker_count {
+    let first = options[0].mask
+    for i in 1..<options.length() {
+      if options[i].mask != first {
+        same_pool = false
+        break
+      }
+    }
+  }
+  if same_pool {
+    let mut lower = (total + width - 1) / width
+    let ranks = (options.length() + width - 1) / width
     let mut index = 0
     let mut multiplier = 1
     for _ in 0..<ranks {
       lower = lower.max(multiplier * options[index].batch.estimate)
-      index += worker_count
+      index += width
       multiplier += 1
     }
     return (lower, 0)
@@ -484,6 +535,9 @@ fn eligibility_bound(
       }
     }
     pools.push(merged)
+  }
+  if pools.length() == workloads.length() {
+    return (lower, rounded_pools)
   }
   let durations = pool_durations(pools, options, worker_count)
   for i, mask in pools {
@@ -1400,26 +1454,58 @@ fn round_bound(lower : Int32, granularity : Int32) -> Int32 {
 }
 
 ///|
+fn uniform_plan(
+  jobs : Array[Job],
+  workers : Array[Worker],
+  default_duration : Int32,
+  budget : Int32?,
+) -> Plan? {
+  if jobs.is_empty() {
+    return None
+  }
+  let duration = jobs[0].duration_ms.unwrap_or(default_duration)
+  for job in jobs {
+    if job.group is Some(_) ||
+      !job.requires.is_empty() ||
+      job.duration_ms.unwrap_or(default_duration) != duration {
+      return None
+    }
+  }
+  let width = workers.length()
+  let rounds = (jobs.length() + width - 1) / width
+  let makespan = rounds * duration
+  let assignments : Array[Array[String]] = Array::makei(width, _ => {
+    Array(capacity=rounds)
+  })
+  let estimated_jobs : Array[String] = []
+  for i, job in jobs {
+    assignments[i % width].push(job.id)
+    if job.duration_ms is None {
+      estimated_jobs.push(job.id)
+    }
+  }
+  let shards : Array[Shard] = Array::makei(width, i => {
+    worker: workers[i].id,
+    jobs: assignments[i],
+    estimated_ms: assignments[i].length() * duration,
+  })
+  Some({
+    shards,
+    estimated_jobs,
+    makespan_ms: makespan,
+    lower_bound_ms: makespan,
+    within_budget: budget.map(limit => makespan <= limit),
+  })
+}
+
+///|
 /// Select a deterministic initial assignment and improve it with whole-group moves and exchanges.
 pub fn plan(request : Request) -> Plan raise PlanError {
-  validate(request)
-  let jobs = request.jobs.copy()
+  let jobs = validated_jobs(request)
   let workers = request.workers.copy()
   let worker_count = workers.length()
-  let mut jobs_ordered = true
-  let mut index = 1
-  while index < jobs.length() {
-    if jobs.unsafe_get(index - 1).id.compare(jobs.unsafe_get(index).id) > 0 {
-      jobs_ordered = false
-      break
-    }
-    index += 1
-  }
-  if !jobs_ordered {
-    jobs.sort_by_key(job => job.id)
-  }
   let mut workers_ordered = true
-  index = 1
+  let mut index = 1
   while index < workers.length() {
     if workers.unsafe_get(index - 1).id.compare(workers.unsafe_get(index).id) >
       0 {
@@ -1431,8 +1517,32 @@ pub fn plan(request : Request) -> Plan raise PlanError {
   if !workers_ordered {
     workers.sort_by_key(worker => worker.id)
   }
+  if uniform_plan(jobs, workers, request.default_duration_ms, request.budget_ms)
+    is Some(result) {
+    return result
+  }
   let batches = group_jobs(jobs, request.default_duration_ms)
   let options = placements(batches, workers)
+  if !options.is_empty() && options[options.length() - 1].eligible.length() == 1 {
+    let assigned : Array[Array[String]] = Array::makei(worker_count, _ => [])
+    let loads = Array::make(worker_count, 0)
+    let mut peak = 0
+    for option in options {
+      let worker = option.eligible[0]
+      let ids = assigned[worker]
+      for job in option.batch.jobs {
+        ids.push(job.id)
+      }
+      loads[worker] += option.batch.estimate
+      peak = peak.max(loads[worker])
+    }
+    let shards : Array[Shard] = Array::makei(worker_count, i => {
+      worker: workers[i].id,
+      jobs: assigned[i],
+      estimated_ms: loads[i],
+    })
+    return finish_plan(shards, jobs, peak, peak, request.budget_ms)
+  }
   let mut total = 0
   let mut largest = 0
   let mut granularity = 0
@@ -1507,15 +1617,31 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     schedule.makespan > budget {
     fit_worker_budgets(schedule, budget)
   }
-  let makespan = schedule.makespan
+  finish_plan(
+    make_shards(schedule, workers),
+    jobs,
+    schedule.makespan,
+    lower_bound,
+    request.budget_ms,
+  )
+}
+
+///|
+fn finish_plan(
+  shards : Array[Shard],
+  jobs : Array[Job],
+  makespan : Int32,
+  lower_bound : Int32,
+  budget_ms : Int32?,
+) -> Plan {
   {
-    shards: make_shards(schedule, workers),
+    shards,
     estimated_jobs: jobs
     .filter(job => job.duration_ms is None)
     .map(job => job.id),
     makespan_ms: makespan,
     lower_bound_ms: lower_bound,
-    within_budget: match request.budget_ms {
+    within_budget: match budget_ms {
       Some(budget) => Some(makespan <= budget)
       None => None
     },

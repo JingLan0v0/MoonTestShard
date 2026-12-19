@@ -1023,3 +1023,361 @@ test "multi-label cache does not cross plan calls" {
   assert_eq(second_w0, ["j1"])
   assert_eq(second_w1, ["j0"])
 }
+
+///|
+test "strict job order proves uniqueness only for the current request" {
+  let source =
+    #|{"jobs":[{"id":"a","duration_ms":2,"group":"x"},{"id":"b","group":"x"},{"id":"c","requires":["cpu"]}],"workers":[{"id":"w","labels":["cpu"]}],"default_duration_ms":1,"budget_ms":4}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let expected = @testshard.plan(input)
+  assert_eq(expected.shards[0].jobs, ["a", "b", "c"])
+  assert_eq(expected.within_budget, Some(true))
+  let jobs = input.jobs
+  let first = jobs[0]
+  let last = jobs[2]
+  jobs[2] = { ..first, duration_ms: Some(0), }
+  fn failure() -> String {
+    try {
+      @testshard.plan(input) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    }
+  }
+  assert_eq(failure(), "invalid or duplicate job: a")
+  jobs[0] = { ..first, duration_ms: Some(0), }
+  assert_eq(failure(), "invalid duration: a")
+  jobs[0] = first
+  jobs[2] = { ..last, id: "b", }
+  assert_eq(failure(), "invalid or duplicate job: b")
+  jobs[2] = { ..last, id: "z".repeat(129), }
+  assert_eq(failure(), "invalid or duplicate job: " + "z".repeat(129))
+  jobs[0] = last
+  jobs[2] = { ..last, duration_ms: Some(0), }
+  assert_eq(failure(), "invalid or duplicate job: c")
+  jobs[2] = first
+  let reordered = @testshard.plan(input)
+  assert_eq(
+    @testshard.report(reordered).stringify(),
+    @testshard.report(expected).stringify(),
+  )
+  assert_eq(jobs.map(job => job.id), ["c", "b", "a"])
+}
+
+///|
+test "equal durations fill complete rounds in sorted order and respect late constraints" {
+  let source =
+    #|{"jobs":[{"id":"e"},{"id":"b","duration_ms":5},{"id":"d"},{"id":"a","duration_ms":5},{"id":"c"}],"workers":[{"id":"z","labels":["gpu"]},{"id":"x"},{"id":"y"}],"default_duration_ms":5,"budget_ms":9}
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(request)
+  assert_eq(result.shards.map(s => s.jobs), [["a", "d"], ["b", "e"], ["c"]])
+  assert_eq(result.shards.map(s => s.estimated_ms), [10, 10, 5])
+  assert_eq(result.estimated_jobs, ["c", "d", "e"])
+  assert_eq(result.makespan_ms, 10)
+  assert_eq(result.lower_bound_ms, 10)
+  assert_eq(result.within_budget, Some(false))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(10), }).within_budget,
+    Some(true),
+  )
+  assert_eq(request.jobs[0].id, "e")
+  request.jobs[0].requires.push("gpu")
+  let pinned = @testshard.plan(request)
+  assert_true(pinned.shards[2].jobs.contains("e"))
+  assert_eq(result.shards[1].jobs, ["b", "e"])
+  request.jobs[0] = { ..request.jobs[0], requires: [], duration_ms: Some(99), }
+  assert_eq(@testshard.plan(request).makespan_ms, 99)
+  let tiny = @testshard.plan({ ..request, jobs: [request.jobs[0]], })
+  assert_eq(tiny.shards.map(s => s.jobs), [["e"], [], []])
+  tiny.shards[1].jobs.push("added")
+  assert_true(tiny.shards[2].jobs.is_empty())
+}
+
+///|
+test "repeated groups stay together across a gap and a return to an earlier batch" {
+  let source =
+    #|{"jobs":[{"id":"j8","group":"a","duration_ms":8},{"id":"j1","group":"a"},{"id":"j2","group":"a","duration_ms":2},{"id":"j3","duration_ms":3},{"id":"j4","group":"a","duration_ms":4},{"id":"j5","group":"b","duration_ms":5},{"id":"j6","group":"b","duration_ms":6},{"id":"j7","group":"a","duration_ms":7}],"workers":[{"id":"w0"},{"id":"w1","labels":["x"]}],"default_duration_ms":1,"budget_ms":22}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let first = @testshard.plan(input)
+  assert_eq(first.shards[0].jobs, ["j1", "j2", "j4", "j7", "j8"])
+  assert_eq(first.shards[1].jobs, ["j5", "j6", "j3"])
+  assert_eq(first.shards.map(s => s.estimated_ms), [22, 14])
+  assert_eq(first.within_budget, Some(true))
+  input.jobs[0].requires.push("x")
+  let next = @testshard.plan(input)
+  assert_eq(next.shards[1].jobs, first.shards[0].jobs)
+  assert_eq(next.estimated_jobs, ["j1"])
+  assert_eq(input.jobs[0].id, "j8")
+}
+
+///|
+test "ordered group runs retain ties and a late repeated name rejoins the first run" {
+  let source =
+    #|{"workers":[{"id":"x"},{"id":"y"}],"jobs":[{"id":"a","group":"u"},{"id":"b","group":"u"},{"id":"c","group":"v","duration_ms":6},{"id":"d","group":"w"}],"default_duration_ms":3}
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let original = @testshard.plan(request)
+  assert_eq(original.shards.map(shard => shard.jobs), [["a", "b", "d"], ["c"]])
+  assert_eq(original.shards.map(shard => shard.estimated_ms), [9, 6])
+  request.jobs[3] = { ..request.jobs[3], group: Some("u"), }
+  let repeated = @testshard.plan(request)
+  assert_eq(repeated.shards[0].jobs, ["a", "b", "d"])
+  assert_eq(repeated.estimated_jobs, ["a", "b", "d"])
+}
+
+///|
+test "long label lists reject the first invalid entry and recheck caller edits" {
+  for count in [5, 8, 9, 16] {
+    let labels = Array::makei(count, i => "界".repeat(60) + i.to_string())
+    labels[0] = "🪐"
+    labels[count - 2] = labels[0]
+    labels[count - 1] = ""
+    assert_eq(labels_error(labels), "invalid or duplicate worker label: 🪐")
+    labels[1] = ""
+    assert_eq(labels_error(labels), "invalid or duplicate worker label: ")
+    let input = label_request(count)
+    let original = @testshard.plan(input)
+    let requires = input.jobs[1].requires
+    requires[count - 1] = requires[1]
+    assert_eq(
+      try {
+        @testshard.plan(input) |> ignore
+        "ok"
+      } catch {
+        @testshard.PlanError(message) => message
+      },
+      "invalid or duplicate required label: l1",
+    )
+    requires[count - 1] = "l" + (count - 1).to_string()
+    assert_eq(
+      @testshard.report(@testshard.plan(input)).stringify(),
+      @testshard.report(original).stringify(),
+    )
+  }
+}
+
+///|
+test "separate pools retain rank and rounded bounds and a later overlap is detected" {
+  let source =
+    #|{"workers":[{"id":"w0","labels":["a"]},{"id":"w1","labels":["a"]},{"id":"w2","labels":["a"]},{"id":"w3","labels":["b"]},{"id":"w4","labels":["b"]}],"jobs":[{"id":"j0","duration_ms":90,"requires":["a"]},{"id":"j1","duration_ms":90,"requires":["a"]},{"id":"j2","duration_ms":90,"requires":["a"]},{"id":"j3","duration_ms":60,"requires":["a"]},{"id":"j4","duration_ms":60,"requires":["a"]},{"id":"j5","duration_ms":30,"requires":["a"]},{"id":"j6","duration_ms":30,"requires":["a"]},{"id":"j7","duration_ms":30,"requires":["a"]},{"id":"j8","duration_ms":1,"requires":["b"]}],"budget_ms":179}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let plan = @testshard.plan(input)
+  assert_eq(plan.lower_bound_ms, 180)
+  assert_eq(plan.makespan_ms, 180)
+  assert_eq(plan.within_budget, Some(false))
+  assert_eq(
+    @testshard.plan({ ..input, budget_ms: Some(180), }).within_budget,
+    Some(true),
+  )
+  let pair =
+    #|{"workers":[{"id":"x","labels":["a"]},{"id":"y","labels":["a"]},{"id":"z","labels":["b"]},{"id":"u","labels":["b"]}],"jobs":[{"id":"a","requires":["a"]},{"id":"b","requires":["a"]},{"id":"c","requires":["b"]},{"id":"d","requires":["b"]}],"default_duration_ms":45,"budget_ms":45}
+  let changed = @testshard.read_request(@testshard.parse_json(pair))
+  assert_eq(@testshard.plan(changed).lower_bound_ms, 45)
+  changed.workers[1].labels.push("b")
+  changed.workers[3].labels.clear()
+  let overlap = @testshard.plan(changed)
+  assert_eq(overlap.lower_bound_ms, 90)
+  assert_eq(overlap.within_budget, Some(false))
+}
+
+///|
+test "a repeated wide requirement still checks the job and each later list" {
+  for size in [9, 16] {
+    let input = label_request(size)
+    let jobs = input.jobs
+    let observed = @testshard.plan(input)
+    let saved = jobs[1]
+    jobs[1] = { ..saved, requires: saved.requires.rev(), }
+    assert_eq(@testshard.plan(input).makespan_ms, observed.makespan_ms)
+    jobs[1] = saved
+    fn error_message() -> String {
+      try {
+        @testshard.plan(input) |> ignore
+        "ok"
+      } catch {
+        @testshard.PlanError(message) => message
+      }
+    }
+    jobs[1] = { ..saved, duration_ms: Some(0), }
+    assert_eq(error_message(), "invalid duration: j1")
+    jobs[1] = { ..saved, id: jobs[0].id, duration_ms: Some(0), }
+    assert_eq(error_message(), "invalid or duplicate job: j0")
+    jobs[1] = saved
+    jobs[1].requires[size - 1] = "l0"
+    jobs[2].requires[0] = ""
+    assert_eq(error_message(), "invalid or duplicate required label: l0")
+    jobs[1].requires[size - 1] = "l" + (size - 1).to_string()
+    assert_eq(error_message(), "invalid or duplicate required label: ")
+    jobs[2].requires[0] = "l0"
+    assert_eq(
+      @testshard.report(@testshard.plan(input)).stringify(),
+      @testshard.report(observed).stringify(),
+    )
+  }
+}
+
+///|
+test "wide labels with similar endings preserve exact checks and error order" {
+  let labels = ["a", "b", "c", "d", "e", "f", "g", "h", "A"]
+  let input : @testshard.Request = {
+    workers: [{ id: "w", labels: labels.copy(), }],
+    jobs: [{ id: "one", requires: labels, duration_ms: None, group: None, }],
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  fn error_message() -> String {
+    try {
+      @testshard.plan(input) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    }
+  }
+  assert_eq(error_message(), "ok")
+  labels[8] = "a"
+  assert_eq(error_message(), "invalid or duplicate required label: a")
+  labels[8] = ""
+  assert_eq(error_message(), "invalid or duplicate required label: ")
+  labels[8] = "i".repeat(129)
+  assert_eq(
+    error_message(),
+    "invalid or duplicate required label: " + labels[8],
+  )
+  labels[8] = "i"
+  assert_eq(error_message(), "no eligible worker for job one")
+  for name in ["j", "k", "l", "m", "n", "o", "p", "q"] {
+    labels.push(name)
+  }
+  assert_eq(error_message(), "required label accepts at most 16 labels")
+}
+
+///|
+test "wide label tracking stays local across many unrelated jobs" {
+  let workers : Array[@testshard.Worker] = Array::makei(8, i => {
+    id: "w" + i.to_string(),
+    labels: Array::makei(16, k => i.to_string() + "-" + k.to_string()),
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(32, i => {
+    id: "j" + i.to_string(),
+    group: None,
+    duration_ms: Some(1),
+    requires: workers[i % 8].labels.copy(),
+  })
+  let input : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: Some(4),
+  }
+  assert_eq(@testshard.plan(input).within_budget, Some(true))
+  jobs[31].requires[15] = jobs[31].requires[0]
+  assert_eq(
+    try {
+      @testshard.plan(input) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate required label: 7-0",
+  )
+  let many : Array[@testshard.Job] = Array::makei(34, i => {
+    id: "job" + i.to_string(),
+    group: None,
+    duration_ms: Some(1),
+    requires: Array::makei(16, k => i.to_string() + "-" + k.to_string()),
+  })
+  many[33].requires[15] = many[33].requires[0]
+  assert_eq(
+    try {
+      @testshard.plan({ ..input, jobs: many, }) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate required label: 33-0",
+  )
+}
+
+///|
+test "worker label runs include bit 31 and merge labels across separate runs" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    let labels = if i < 2 {
+      ["linux", "cpu"]
+    } else if i < 30 {
+      []
+    } else {
+      ["linux", "gpu"]
+    }
+    { id: "w" + i.to_string(), labels, }
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(6, i => {
+    id: "j" + i.to_string(),
+    duration_ms: Some(3),
+    group: None,
+    requires: if i < 2 {
+      ["linux", "gpu"]
+    } else {
+      ["linux"]
+    },
+  })
+  let input : @testshard.Request = {
+    jobs,
+    workers,
+    default_duration_ms: 7,
+    budget_ms: Some(6),
+  }
+  let first = @testshard.plan(input)
+  assert_eq(first.shards[30].jobs, ["j0"])
+  assert_eq(first.shards[31].jobs, ["j1"])
+  assert_eq(first.shards[0].jobs, ["j2", "j4"])
+  assert_eq(first.shards[1].jobs, ["j3", "j5"])
+  assert_eq(first.within_budget, Some(true))
+  workers[30].labels.clear()
+  let next = @testshard.plan(input)
+  assert_eq(next.shards[31].jobs, ["j0", "j1"])
+  assert_true(next.shards[30].jobs.is_empty())
+  assert_eq(first.shards[31].jobs, ["j1"])
+}
+
+///|
+test "a shared subset limits every rank and equal widths need not be the same pool" {
+  let source =
+    #|{"workers":[{"id":"w0","labels":["a"]},{"id":"w1","labels":["a"]},{"id":"w2","labels":["b"]},{"id":"w3","labels":["b"]}],"jobs":[{"id":"x","requires":["a"]},{"id":"y","requires":["a"]},{"id":"z","requires":["a"]}],"default_duration_ms":7,"budget_ms":7}
+  let input = @testshard.read_request(@testshard.parse_json(source))
+  let first = @testshard.plan(input)
+  assert_eq(first.lower_bound_ms, 14)
+  assert_eq(first.makespan_ms, 14)
+  assert_eq(first.within_budget, Some(false))
+  input.jobs[1].requires[0] = "b"
+  let split = @testshard.plan(input)
+  assert_eq(split.lower_bound_ms, 7)
+  assert_eq(split.within_budget, Some(true))
+  assert_eq(split.shards.map(s => s.jobs), [["x"], ["z"], ["y"], []])
+  input.jobs[1].requires[0] = "a"
+  input.jobs[0] = { ..input.jobs[0], duration_ms: Some(21), }
+  assert_eq(@testshard.plan(input).lower_bound_ms, 21)
+}
+
+///|
+test "forced batches use their actual peak and a new flexible batch permits balancing" {
+  let source =
+    #|{"workers":[{"id":"z","labels":["db"]},{"id":"x","labels":["cpu"]},{"id":"y"}],"jobs":[{"id":"a","group":"pair","requires":["db"]},{"id":"b","group":"pair","duration_ms":5},{"id":"c","requires":["db"],"duration_ms":7},{"id":"d","requires":["cpu"],"duration_ms":8}],"default_duration_ms":4,"budget_ms":15}
+  let request = @testshard.read_request(@testshard.parse_json(source))
+  let result = @testshard.plan(request)
+  assert_eq(result.shards.map(s => s.jobs), [["d"], [], ["a", "b", "c"]])
+  assert_eq(result.estimated_jobs, ["a"])
+  assert_eq(result.lower_bound_ms, 16)
+  assert_eq(result.makespan_ms, 16)
+  assert_eq(result.within_budget, Some(false))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(16), }).within_budget,
+    Some(true),
+  )
+  request.jobs[2].requires.clear()
+  let flexible = @testshard.plan(request)
+  assert_eq(flexible.shards.map(s => s.jobs), [["d"], ["c"], ["a", "b"]])
+  assert_eq(flexible.makespan_ms, 9)
+  assert_eq(flexible.within_budget, Some(true))
+  let empty = @testshard.plan({ ..request, jobs: [], budget_ms: None, })
+  assert_eq(empty.within_budget, None)
+  assert_eq(empty.lower_bound_ms, 0)
+}
