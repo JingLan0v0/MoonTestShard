@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.67
+
+Published on 2026-12-19. Cache up to four multi-label worker masks within one plan call, with bounded miss fallback and preserved timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50437002004) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.66
 
 Published on 2026-12-16. Placement calculation reuses up to four single-label worker masks within one call. Paired local JS Release tests on the selected four-label fixture observed a small median reduction, and the sixteen-label control retained identical output without a consistent slowdown. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49802227305) ran three shards and audited four checks.

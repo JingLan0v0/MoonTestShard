@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.67 publication on 2026-12-19
+
+Cache up to four multi-label worker masks within one plan call, with bounded miss fallback and preserved timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50437002004) ran three shards and audited four checks.
+
+The release source `b9552f8c0e40257e81ce2e395a1254c21cc53765` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50437002061).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.67.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.67) and registry SHA-256 `6a048652203e3c2e58d4bdf6100383988473c710d9ef3463ecddc0c37c33706f`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.66 publication on 2026-12-16
 
 Placement calculation reuses up to four single-label worker masks within one call. Paired local JS Release tests on the selected four-label fixture observed a small median reduction, and the sixteen-label control retained identical output without a consistent slowdown. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/49802227305) ran three shards and audited four checks.
