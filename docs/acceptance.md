@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.68 publication on 2026-12-19
+
+MoonTestShard streamlines request parsing, validates repeated labels within a single plan, combines identical worker labels and handles shared worker pools and forced assignments directly. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50493890900) ran three shards and audited four checks.
+
+The release source `caf5e97e16c694188ecaeb602c794732d5d5c526` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50493890848).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.68.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.68) and registry SHA-256 `c27e29818f589f04cb4a69b29ad10774dd3757d6f68526bd8166aab3a76c74e4`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.67 publication on 2026-12-19
 
 Cache up to four multi-label worker masks within one plan call, with bounded miss fallback and preserved timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50437002004) ran three shards and audited four checks.
