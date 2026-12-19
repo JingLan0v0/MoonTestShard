@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.70
+
+Published on 2026-12-20. Assign equal-duration jobs with shared label requirements directly to eligible workers and reverse strictly descending job IDs without sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50517798058) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.69
 
 Published on 2026-12-19. MoonTestShard simplifies assignments for jobs with equal durations and matching eligible workers. It reduces repeated label checks, groups jobs in first-seen order, builds label indexes on demand and reserves bounded space for dense two-worker budget searches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50498661278) ran three shards and audited four checks.
