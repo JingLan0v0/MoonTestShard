@@ -1487,6 +1487,43 @@ fn uniform_plan(
     return None
   }
   let duration = jobs[0].duration_ms.unwrap_or(default_duration)
+  let required = jobs[0].requires
+  if !required.is_empty() {
+    if jobs.length() < 32 {
+      return None
+    }
+    for job in jobs {
+      if job.group is Some(_) ||
+        job.duration_ms.unwrap_or(default_duration) != duration ||
+        job.requires != required {
+        return None
+      }
+    }
+    let eligible : Array[Int32] = []
+    for i, worker in workers {
+      if required.all(label => worker.labels.contains(label)) {
+        eligible.push(i)
+      }
+    }
+    if eligible.is_empty() {
+      return None
+    }
+    let rounds = (jobs.length() + eligible.length() - 1) / eligible.length()
+    let slots : Array[Array[String]] = Array::makei(workers.length(), _ => [])
+    for i in eligible {
+      slots[i] = Array(capacity=rounds)
+    }
+    for i, job in jobs {
+      slots[eligible[i % eligible.length()]].push(job.id)
+    }
+    let shards : Array[Shard] = Array::makei(workers.length(), i => {
+      worker: workers[i].id,
+      jobs: slots[i],
+      estimated_ms: slots[i].length() * duration,
+    })
+    let peak = rounds * duration
+    return Some(finish_plan(shards, jobs, peak, peak, budget))
+  }
   for job in jobs {
     if job.group is Some(_) ||
       !job.requires.is_empty() ||

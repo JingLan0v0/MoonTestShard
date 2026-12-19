@@ -162,6 +162,15 @@ fn sorted_unique_jobs(jobs : Array[Job]) -> Array[Job]? {
   if ordered {
     return Some(jobs)
   }
+  if jobs.length() >= 32 && jobs[0].id > jobs[1].id {
+    let mut i = 2
+    while i < jobs.length() && jobs[i - 1].id > jobs[i].id {
+      i += 1
+    }
+    if i == jobs.length() {
+      return Some(jobs.rev())
+    }
+  }
   let sorted = jobs.copy()
   sorted.sort_by_key(job => job.id)
   for i in 1..<sorted.length() {

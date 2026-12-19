@@ -1,4 +1,81 @@
 ///|
+test "equal duration jobs rotate only among matching workers and recheck eligibility" {
+  let jobs : Array[@testshard.Job] = Array::makei(65, i => {
+    id: (164 - i).to_string(),
+    duration_ms: if i % 2 == 0 {
+      None
+    } else {
+      Some(3)
+    },
+    group: None,
+    requires: ["x", "y"],
+  })
+  let req : @testshard.Request = {
+    jobs,
+    workers: [
+      { id: "z", labels: ["x", "y"], },
+      { id: "a", labels: ["y"], },
+      { id: "m", labels: ["y", "x"], },
+    ],
+    default_duration_ms: 3,
+    budget_ms: Some(98),
+  }
+  let result = @testshard.plan(req)
+  assert_eq(result.shards[0].jobs, [])
+  assert_eq(
+    result.shards[1].jobs,
+    Array::makei(33, i => (100 + i * 2).to_string()),
+  )
+  assert_eq(
+    result.shards[2].jobs,
+    Array::makei(32, i => (101 + i * 2).to_string()),
+  )
+  assert_eq(result.estimated_jobs, result.shards[1].jobs)
+  assert_eq(result.lower_bound_ms, 99)
+  assert_eq(result.makespan_ms, 99)
+  assert_eq(result.within_budget, Some(false))
+  jobs[0].requires[0] = "absent"
+  let message = try {
+    @testshard.plan(req) |> ignore
+    ""
+  } catch {
+    @testshard.PlanError(m) => m
+  }
+  assert_eq(message, "no eligible worker for job 164")
+}
+
+///|
+test "descending jobs keep input order and still detect late duplicates" {
+  for n in [31, 32, 33, 1024] {
+    let jobs : Array[@testshard.Job] = Array::makei(n, i => {
+      id: "月" + (3000 - i).to_string(),
+      duration_ms: None,
+      group: None,
+      requires: [],
+    })
+    let req : @testshard.Request = {
+      jobs,
+      workers: [{ id: "only", labels: [], }],
+      default_duration_ms: 1,
+      budget_ms: None,
+    }
+    let expected = Array::makei(n, i => "月" + (3001 - n + i).to_string())
+    let result = @testshard.plan(req)
+    assert_eq(result.estimated_jobs, expected)
+    assert_eq(result.shards[0].jobs, expected)
+    assert_eq(jobs[0].id, "月3000")
+    jobs[n - 1] = jobs[0]
+    let message = try {
+      @testshard.plan(req) |> ignore
+      ""
+    } catch {
+      @testshard.PlanError(m) => m
+    }
+    assert_eq(message, "invalid or duplicate job: 月3000")
+  }
+}
+
+///|
 test "runner capabilities, colocation, fallback duration and budget are enforced" {
   let input : @testshard.Request = {
     workers: [{ id: "gpu", labels: ["cuda"], }, { id: "cpu", labels: [], }],
