@@ -51,6 +51,13 @@ priv struct Placement {
 }
 
 ///|
+priv struct MultiLabelCache {
+  reqs : Array[Array[String]]
+  masks : Array[UInt32]
+  mut misses : Int32
+}
+
+///|
 fn placements(
   batches : Array[Batch],
   workers : Array[Worker],
@@ -69,6 +76,8 @@ fn placements(
   let mut last_eligible : Array[Int32] = []
   let cached_labels : Array[String] = []
   let cached_masks : Array[UInt32] = []
+  let mut multi_cache : MultiLabelCache? = None
+  let mut multi_disabled = false
   let result : Array[Placement] = Array(capacity=batches.length())
   for order, batch in batches {
     let mut mask = all_workers
@@ -95,10 +104,67 @@ fn placements(
           }
         }
         mask = mask & workers_for_label
-      } else {
-        for label in required {
-          mask = mask & label_workers.get(label).unwrap_or(0U)
+      } else if required.length() > 1 {
+        let mut found : UInt32? = None
+        if !multi_disabled {
+          match multi_cache {
+            Some(cache) =>
+              for cache_index in 0..<cache.reqs.length() {
+                let cached_req = cache.reqs.unsafe_get(cache_index)
+                if cached_req.length() == required.length() {
+                  let mut same = true
+                  for index in 0..<required.length() {
+                    if cached_req.unsafe_get(index) !=
+                      required.unsafe_get(index) {
+                      same = false
+                      break
+                    }
+                  }
+                  if same {
+                    found = Some(cache.masks.unsafe_get(cache_index))
+                    break
+                  }
+                }
+              }
+            None => ()
+          }
         }
+        let req_mask = match found {
+          Some(value) => value
+          None => {
+            let mut computed = all_workers
+            for label in required {
+              computed = computed & label_workers.get(label).unwrap_or(0U)
+              if computed == 0U {
+                break
+              }
+            }
+            if !multi_disabled {
+              match multi_cache {
+                Some(cache) =>
+                  if cache.reqs.length() < 4 {
+                    cache.reqs.push(required)
+                    cache.masks.push(computed)
+                  } else {
+                    cache.misses += 1
+                    if cache.misses >= 8 {
+                      multi_disabled = true
+                    }
+                  }
+                None => {
+                  let cache : MultiLabelCache = {
+                    reqs: [required],
+                    masks: [computed],
+                    misses: 0,
+                  }
+                  multi_cache = Some(cache)
+                }
+              }
+            }
+            computed
+          }
+        }
+        mask = mask & req_mask
       }
     }
     if mask == 0U {

@@ -118,3 +118,29 @@ test "timed requests keep estimates and reject stale identifiers" {
     "timing estimate must be a nonnegative integer",
   )
 }
+
+///|
+test "timed duplicate jobs share estimates before duplicate rejection" {
+  let source =
+    #|{"jobs":[{"id":"same","duration_ms":null},{"id":"same","duration_ms":null}],"workers":[{"id":"w"}]}
+  let timing =
+    #|{"same":100}
+  let stale =
+    #|{"same":100,"stale":10}
+  let request = @testshard.read_request_with_timing(
+    @testshard.parse_json(source),
+    @testshard.parse_json(timing),
+  )
+  assert_eq(request.jobs[0].duration_ms, Some(100))
+  assert_eq(request.jobs[1].duration_ms, Some(100))
+  assert_eq(
+    try {
+      @testshard.plan(request) |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    },
+    "invalid or duplicate job: same",
+  )
+  assert_eq(timing_error(source, stale), "unknown job in timing estimates")
+}

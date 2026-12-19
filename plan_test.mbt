@@ -786,3 +786,240 @@ test "placement label cache keeps plans beyond four distinct labels" {
     ["j5", "j11"],
   ])
 }
+
+///|
+fn multi_label_plan(label_count : Int32) -> @testshard.Plan raise {
+  let workers : Array[@testshard.Worker] = Array::makei(4, i => {
+    let labels = ["req" + i.to_string(), "c0"]
+    for j in 1..<(label_count - 1) {
+      labels.push("c" + j.to_string())
+    }
+    { id: "w" + i.to_string(), labels, }
+  })
+  let jobs : Array[@testshard.Job] = []
+  for i in 0..<16 {
+    let worker_index = i % 4
+    let requires = ["req" + worker_index.to_string(), "c0"]
+    for j in 1..<(label_count - 1) {
+      requires.push("c" + j.to_string())
+    }
+    jobs.push({
+      id: "j" + i.to_string(),
+      duration_ms: Some(3),
+      group: None,
+      requires,
+    })
+  }
+  @testshard.plan({ workers, jobs, default_duration_ms: 1, budget_ms: None, })
+}
+
+///|
+test "multi-label cache keeps repeated combinations eligible at every length" {
+  for label_count in [2, 4, 8, 16] {
+    let result = multi_label_plan(label_count)
+    assert_eq(result.shards.length(), 4)
+    assert_eq(result.makespan_ms, 12)
+    for shard in result.shards {
+      assert_eq(shard.jobs.length(), 4)
+      assert_eq(shard.estimated_ms, 12)
+    }
+  }
+}
+
+///|
+test "multi-label cache intersects requirements within a group" {
+  let workers : Array[@testshard.Worker] = [
+    { id: "w0", labels: ["a", "b"], },
+    { id: "w1", labels: ["a", "c"], },
+    { id: "w2", labels: ["a", "b", "c"], },
+  ]
+  let jobs : Array[@testshard.Job] = [
+    { id: "j0", duration_ms: Some(5), group: Some("g"), requires: ["a", "b"], },
+    { id: "j1", duration_ms: Some(5), group: Some("g"), requires: ["a", "c"], },
+    { id: "j2", duration_ms: Some(5), group: None, requires: ["a", "b", "c"], },
+  ]
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: None,
+  })
+  assert_eq(result.shards.length(), 3)
+  assert_eq(result.makespan_ms, 15)
+  let mut found_w0 = false
+  let mut found_w1 = false
+  let mut found_w2 = false
+  for shard in result.shards {
+    if shard.worker == "w0" {
+      found_w0 = true
+      assert_eq(shard.jobs, [])
+    }
+    if shard.worker == "w1" {
+      found_w1 = true
+      assert_eq(shard.jobs, [])
+    }
+    if shard.worker == "w2" {
+      found_w2 = true
+      assert_eq(shard.jobs, ["j0", "j1", "j2"])
+    }
+  }
+  assert_true(found_w0)
+  assert_true(found_w1)
+  assert_true(found_w2)
+}
+
+///|
+test "multi-label cache disables after more than four combinations" {
+  let workers : Array[@testshard.Worker] = Array::makei(16, i => {
+    id: "w" + i.to_string(),
+    labels: ["tag" + i.to_string(), "c0", "c1"],
+  })
+  let jobs : Array[@testshard.Job] = []
+  for i in 0..<16 {
+    for r in 0..<2 {
+      jobs.push({
+        id: "j" + i.to_string() + "_" + r.to_string(),
+        duration_ms: Some(4),
+        group: None,
+        requires: ["tag" + i.to_string(), "c0", "c1"],
+      })
+    }
+  }
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: None,
+  })
+  assert_eq(result.shards.length(), 16)
+  assert_eq(result.makespan_ms, 8)
+  for shard in result.shards {
+    assert_eq(shard.jobs.length(), 2)
+    assert_eq(shard.estimated_ms, 8)
+  }
+}
+
+///|
+test "multi-label missing label keeps accurate no-worker errors" {
+  let workers : Array[@testshard.Worker] = [{ id: "w0", labels: ["a", "b"], }]
+  let job_results = [
+    (
+      {
+        id: "j",
+        duration_ms: Some(1),
+        group: None,
+        requires: ["a", "b", "missing"],
+      } : @testshard.Job),
+    (
+      {
+        id: "j",
+        duration_ms: Some(1),
+        group: Some("g"),
+        requires: ["a", "b", "missing"],
+      } : @testshard.Job),
+  ]
+  let expected = [
+    "no eligible worker for job j", "no eligible worker for group g",
+  ]
+  for index, job in job_results {
+    let message = try {
+      @testshard.plan({
+        workers,
+        jobs: [job],
+        default_duration_ms: 1,
+        budget_ms: None,
+      })
+      |> ignore
+      "ok"
+    } catch {
+      @testshard.PlanError(message) => message
+    }
+    assert_eq(message, expected[index])
+  }
+}
+
+///|
+test "multi-label cache preserves the worker at bit thirty-one" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    let id = if i < 10 { "w0" + i.to_string() } else { "w" + i.to_string() }
+    { id, labels: if i == 31 { ["gpu", "cpu"] } else { ["other"] }, }
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(16, i => {
+    id: "j" + i.to_string(),
+    duration_ms: Some(3),
+    group: None,
+    requires: ["gpu", "cpu"],
+  })
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: None,
+  })
+  assert_eq(result.makespan_ms, 48)
+  assert_eq(result.shards.length(), 32)
+  let mut found = false
+  for shard in result.shards {
+    if shard.worker == "w31" {
+      found = true
+      assert_eq(shard.jobs.length(), 16)
+      assert_eq(shard.estimated_ms, 48)
+      for job in jobs {
+        assert_true(shard.jobs.contains(job.id))
+      }
+    } else {
+      assert_true(shard.jobs.is_empty())
+    }
+  }
+  assert_true(found)
+}
+
+///|
+test "multi-label cache does not cross plan calls" {
+  let request : @testshard.Request = {
+    workers: [
+      { id: "w0", labels: ["a", "b"], },
+      { id: "w1", labels: ["c", "d"], },
+    ],
+    jobs: [
+      { id: "j0", duration_ms: Some(5), group: None, requires: ["a", "b"], },
+      { id: "j1", duration_ms: Some(5), group: None, requires: ["a", "b"], },
+    ],
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  let first = @testshard.plan(request)
+  assert_eq(first.makespan_ms, 10)
+  let mut first_w0 : Array[String] = []
+  let mut first_w1 : Array[String] = []
+  for shard in first.shards {
+    if shard.worker == "w0" {
+      first_w0 = shard.jobs
+    }
+    if shard.worker == "w1" {
+      first_w1 = shard.jobs
+    }
+  }
+  assert_eq(first_w0.length(), 2)
+  assert_true(first_w0.contains("j0"))
+  assert_true(first_w0.contains("j1"))
+  assert_true(first_w1.is_empty())
+  request.jobs[0].requires[0] = "c"
+  request.jobs[0].requires[1] = "d"
+  assert_eq(request.jobs[0].requires, ["c", "d"])
+  assert_eq(request.jobs[1].requires, ["a", "b"])
+  let second = @testshard.plan(request)
+  assert_eq(second.makespan_ms, 5)
+  let mut second_w0 : Array[String] = []
+  let mut second_w1 : Array[String] = []
+  for shard in second.shards {
+    if shard.worker == "w0" {
+      second_w0 = shard.jobs
+    }
+    if shard.worker == "w1" {
+      second_w1 = shard.jobs
+    }
+  }
+  assert_eq(second_w0, ["j1"])
+  assert_eq(second_w1, ["j0"])
+}
