@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.69 publication on 2026-12-19
+
+MoonTestShard simplifies assignments for jobs with equal durations and matching eligible workers. It reduces repeated label checks, groups jobs in first-seen order, builds label indexes on demand and reserves bounded space for dense two-worker budget searches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50498661278) ran three shards and audited four checks.
+
+The release source `f94aec1d0edce12f7c0ca42aa9fbbcdd45d90e98` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50498661561).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.69.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.69) and registry SHA-256 `ce7f97c5a8a32d7af6f44d317a903c305cfdb0c7c05d3de9262ad25296710caa`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.68 publication on 2026-12-19
 
 MoonTestShard streamlines request parsing, validates repeated labels within a single plan, combines identical worker labels and handles shared worker pools and forced assignments directly. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50493890900) ran three shards and audited four checks.
