@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.71
+
+Published on 2026-12-20. Sort large placement lists by eligible-worker count, descending duration and original order with stable radix and counting passes. Small lists retain the existing comparison sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50613900868) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.70
 
 Published on 2026-12-20. Assign equal-duration jobs with shared label requirements directly to eligible workers and reverse strictly descending job IDs without sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50517798058) ran three shards and audited four checks.

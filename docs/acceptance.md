@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.71 publication on 2026-12-20
+
+Sort large placement lists by eligible-worker count, descending duration and original order with stable radix and counting passes. Small lists retain the existing comparison sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50613900868) ran three shards and audited four checks.
+
+The release source `31d5cab0bdbeaebcaa9f987d7129ca910414e351` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50613900901).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.71.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.71) and registry SHA-256 `0b27491ba8d3565c920955d51dcd0193361f2d97747a6b20d6e66ad6dc7aabe6`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.70 publication on 2026-12-20
 
 Assign equal-duration jobs with shared label requirements directly to eligible workers and reverse strictly descending job IDs without sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50517798058) ran three shards and audited four checks.
