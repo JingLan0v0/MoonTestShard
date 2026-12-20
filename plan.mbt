@@ -250,6 +250,9 @@ fn placements(
     }
     result.push({ batch, order, eligible, mask, })
   }
+  if result.length() >= 256 {
+    return sort_placements(result)
+  }
   result.sort_by((a, b) => {
     let limit = a.eligible.length() - b.eligible.length()
     if limit != 0 {
@@ -1721,4 +1724,96 @@ fn finish_plan(
       None => None
     },
   }
+}
+
+///|
+fn sort_by_estimate_desc(items : Array[Placement]) -> Array[Placement] {
+  let n = items.length()
+  if n <= 1 {
+    return items
+  }
+  let mut source = items
+  let mut target = Array::make(n, items[0])
+  let counts = Array::make(256, 0)
+  let mut shift = 0
+  while shift < 32 {
+    let mut bucket = 0
+    while bucket < 256 {
+      counts.unsafe_set(bucket, 0)
+      bucket += 1
+    }
+    for item in source {
+      let bucket = (item.batch.estimate >> shift) & 255
+      counts.unsafe_set(bucket, counts.unsafe_get(bucket) + 1)
+    }
+    let mut offset = 0
+    let mut bucket = 255
+    while bucket >= 0 {
+      let size = counts.unsafe_get(bucket)
+      counts.unsafe_set(bucket, offset)
+      offset += size
+      bucket -= 1
+    }
+    for item in source {
+      let bucket = (item.batch.estimate >> shift) & 255
+      let position = counts.unsafe_get(bucket)
+      target.unsafe_set(position, item)
+      counts.unsafe_set(bucket, position + 1)
+    }
+    let previous = source
+    source = target
+    target = previous
+    shift += 8
+  }
+  source
+}
+
+///|
+fn sort_placements(result : Array[Placement]) -> Array[Placement] {
+  let n = result.length()
+  if n <= 1 {
+    return result
+  }
+  if n < 256 {
+    result.sort_by((a, b) => {
+      let limit = a.eligible.length() - b.eligible.length()
+      if limit != 0 {
+        return limit
+      }
+      let duration = b.batch.estimate - a.batch.estimate
+      if duration != 0 {
+        return duration
+      }
+      a.order - b.order
+    })
+    return result
+  }
+  let sorted = sort_by_estimate_desc(result)
+  let mut max_eligible = 0
+  for item in sorted {
+    if item.eligible.length() > max_eligible {
+      max_eligible = item.eligible.length()
+    }
+  }
+  let counts = Array::make(max_eligible + 1, 0)
+  for item in sorted {
+    let count = item.eligible.length()
+    counts.unsafe_set(count, counts.unsafe_get(count) + 1)
+  }
+  let mut offset = 0
+  let mut count = 0
+  while count <= max_eligible {
+    let size = counts.unsafe_get(count)
+    counts.unsafe_set(count, offset)
+    offset += size
+    count += 1
+  }
+  let ordered = Array::make(n, sorted[0])
+  for item in sorted {
+    let count = item.eligible.length()
+    let position = counts.unsafe_get(count)
+    ordered.unsafe_set(position, item)
+    counts.unsafe_set(count, position + 1)
+  }
+  ordered
 }

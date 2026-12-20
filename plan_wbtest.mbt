@@ -149,3 +149,71 @@ test "exchange declines when no pair lowers the makespan" {
   assert_eq(schedule.makespan, 20)
   assert_eq(schedule.worker_of, [0, 1, 1])
 }
+
+///|
+fn placement_fixture(
+  order : Int32,
+  eligible_count : Int32,
+  estimate : Int32,
+) -> Placement {
+  let jobs : Array[Job] = []
+  {
+    batch: { jobs, estimate, },
+    order,
+    eligible: Array::make(eligible_count, 0),
+    mask: 0U,
+  }
+}
+
+///|
+test "large placement sorting matches the three-key comparator" {
+  for batch_count in [255, 256, 300] {
+    let items : Array[Placement] = []
+    for order in 0..<batch_count {
+      let estimate = match order % 7 {
+        0 => 0
+        1 => 1024000000
+        _ => order * 131 % 97 * 1000
+      }
+      items.push(placement_fixture(order, 1 + order % 23, estimate))
+    }
+    let expected = items.copy()
+    expected.sort_by((a, b) => {
+      let limit = a.eligible.length() - b.eligible.length()
+      if limit != 0 {
+        return limit
+      }
+      let duration = b.batch.estimate - a.batch.estimate
+      if duration != 0 {
+        return duration
+      }
+      a.order - b.order
+    })
+    let actual = sort_placements(items)
+    assert_eq(actual.length(), expected.length())
+    for i in 0..<actual.length() {
+      assert_eq(actual[i].order, expected[i].order)
+    }
+  }
+}
+
+///|
+test "large estimate sorting preserves order for equal estimates" {
+  for batch_count in [2, 255, 256, 300] {
+    let items : Array[Placement] = []
+    for order in 0..<batch_count {
+      let estimate = order * 37 % 11 * 100000
+      items.push(placement_fixture(order, 1 + order % 5, estimate))
+    }
+    let sorted = sort_by_estimate_desc(items)
+    assert_eq(sorted.length(), items.length())
+    for i in 1..<sorted.length() {
+      let previous = sorted[i - 1]
+      let current = sorted[i]
+      assert_true(previous.batch.estimate >= current.batch.estimate)
+      if previous.batch.estimate == current.batch.estimate {
+        assert_true(previous.order < current.order)
+      }
+    }
+  }
+}
