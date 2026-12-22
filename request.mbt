@@ -7,15 +7,19 @@ fn object(value : Json) -> (Json?, Json?, Json?, Json?) raise PlanError {
   let mut workers : Json? = None
   let mut default_duration : Json? = None
   let mut budget : Json? = None
+  let mut unknown : String? = None
   obj.each((key, item) => {
     match key {
       "jobs" => jobs = Some(item)
       "workers" => workers = Some(item)
       "default_duration_ms" => default_duration = Some(item)
       "budget_ms" => budget = Some(item)
-      _ => raise PlanError("unknown request field: " + key)
+      _ => if unknown is None { unknown = Some(key) }
     }
   })
+  if unknown is Some(key) {
+    raise PlanError("unknown request field: " + key)
+  }
   (jobs, workers, default_duration, budget)
 }
 
@@ -78,20 +82,28 @@ fn job_from_json(
   let mut raw_group : Json? = None
   let mut raw_duration : Json? = None
   let mut raw_requires : Json? = None
+  let mut unknown : String? = None
   obj.each((key, item) => {
     match key {
       "id" => raw_id = Some(item)
       "duration_ms" => raw_duration = Some(item)
       "requires" => raw_requires = Some(item)
       "group" => raw_group = Some(item)
-      _ => raise PlanError("unknown job field: " + key)
+      _ => if unknown is None { unknown = Some(key) }
     }
   })
+  if unknown is Some(key) {
+    raise PlanError("unknown job field: " + key)
+  }
   let group = match raw_group {
-    Some(value) => Some(text(Some(value), "group"))
+    Some(String(s)) if valid_name(s) => Some(s)
+    Some(_) => raise PlanError("group must be a string of 1..128 UTF-16 units")
     None => None
   }
-  let id = text(raw_id, "job id")
+  let id = match raw_id {
+    Some(String(s)) if valid_name(s) => s
+    _ => raise PlanError("job id must be a string of 1..128 UTF-16 units")
+  }
   let estimate = match timing {
     Some(estimates) =>
       match estimates.entries.get(id) {
@@ -134,14 +146,22 @@ fn worker_from_json(value : Json) -> Worker raise PlanError {
   }
   let mut raw_id : Json? = None
   let mut raw_labels : Json? = None
+  let mut unknown : String? = None
   obj.each((key, item) => {
     match key {
       "id" => raw_id = Some(item)
       "labels" => raw_labels = Some(item)
-      _ => raise PlanError("unknown worker field: " + key)
+      _ => if unknown is None { unknown = Some(key) }
     }
   })
-  { id: text(raw_id, "worker id"), labels: labels(raw_labels, "labels"), }
+  if unknown is Some(key) {
+    raise PlanError("unknown worker field: " + key)
+  }
+  let id = match raw_id {
+    Some(String(s)) if valid_name(s) => s
+    _ => raise PlanError("worker id must be a string of 1..128 UTF-16 units")
+  }
+  { id, labels: labels(raw_labels, "labels"), }
 }
 
 ///|

@@ -245,3 +245,16 @@ test "field walkers preserve insertion order, precedence and safe repeated reads
   assert_eq(second.jobs[0].requires, ["cpu"])
   assert_eq(second.workers[0].labels, ["cpu"])
 }
+
+///|
+test "deferred unknown field errors retain precedence and first insertion order" {
+  let top =
+    #|{"z":1,"jobs":7}
+  assert_eq(request_error(top), "unknown request field: z")
+  let job =
+    #|{"jobs":[{"z":1,"id":7}],"workers":[{"id":"w"}]}
+  assert_eq(request_error(job), "unknown job field: z")
+  let worker =
+    #|{"jobs":[],"workers":[{"z":1,"id":7}]}
+  assert_eq(request_error(worker), "unknown worker field: z")
+}
