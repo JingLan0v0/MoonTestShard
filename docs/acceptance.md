@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.72 publication on 2026-12-22
+
+Streamline request field collection and name validation while retaining unknown-field precedence and exact timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50988149534) ran three shards and audited four checks.
+
+The release source `e8ea61eb7fadaca7afa14092fb51de478e5dac54` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50988149587).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.72.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.72) and registry SHA-256 `9e1c4ddbfadb5f6cb47f6ce16debfc012ab8252c8ede10461241c984790f6be1`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.71 publication on 2026-12-20
 
 Sort large placement lists by eligible-worker count, descending duration and original order with stable radix and counting passes. Small lists retain the existing comparison sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50613900868) ran three shards and audited four checks.
