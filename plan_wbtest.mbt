@@ -217,3 +217,34 @@ test "large estimate sorting preserves order for equal estimates" {
     }
   }
 }
+
+///|
+test "radix estimate sorting stops at the highest used byte" {
+  for batch_count in [2, 255, 256, 300] {
+    let items : Array[Placement] = []
+    for order in 0..<batch_count {
+      let estimate = match order % 5 {
+        0 => 0
+        1 => order % 256
+        2 => 256 * (order % 256)
+        3 => 65535
+        _ => 65536 + order % 256
+      }
+      items.push(placement_fixture(order, 1 + order % 7, estimate))
+    }
+    let expected = items.copy()
+    expected.sort_by((a, b) => {
+      let duration = b.batch.estimate - a.batch.estimate
+      if duration != 0 {
+        return duration
+      }
+      a.order - b.order
+    })
+    let actual = sort_by_estimate_desc(items)
+    assert_eq(actual.length(), expected.length())
+    for i in 0..<actual.length() {
+      assert_eq(actual[i].batch.estimate, expected[i].batch.estimate)
+      assert_eq(actual[i].order, expected[i].order)
+    }
+  }
+}

@@ -1733,10 +1733,17 @@ fn sort_by_estimate_desc(items : Array[Placement]) -> Array[Placement] {
     return items
   }
   let mut source = items
+  let mut maximum = 0
+  for item in items {
+    maximum = maximum.max(item.batch.estimate)
+  }
+  if maximum == 0 {
+    return items
+  }
   let mut target = Array::make(n, items[0])
   let counts = Array::make(256, 0)
   let mut shift = 0
-  while shift < 32 {
+  while shift < 32 && maximum >> shift != 0 {
     let mut bucket = 0
     while bucket < 256 {
       counts.unsafe_set(bucket, 0)
