@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.73
+
+Published on 2026-12-24. Skip redundant high-byte radix passes during stable placement sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51561024270) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.72
 
 Published on 2026-12-22. Streamline request field collection and name validation while retaining unknown-field precedence and exact timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50988149534) ran three shards and audited four checks.

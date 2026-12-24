@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.73 publication on 2026-12-24
+
+Skip redundant high-byte radix passes during stable placement sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51561024270) ran three shards and audited four checks.
+
+The release source `7fafa656ba1cf87239b87055bee3e94a8e01bece` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51561024413).
+The verified [54-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.73.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.73) and registry SHA-256 `c06058c1d1300025603b652d75776d1bf9d7cc163e56fa3fd30ea0b3e2938cdd`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.72 publication on 2026-12-22
 
 Streamline request field collection and name validation while retaining unknown-field precedence and exact timing validation order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/50988149534) ran three shards and audited four checks.
