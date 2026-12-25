@@ -1,4 +1,85 @@
 ///|
+fn report_size_hint(value : @testshard.Plan) -> Int32 {
+  let mut size = 128
+  for shard in value.shards {
+    size = size + 54 + shard.worker.length()
+    for job in shard.jobs {
+      size = size + job.length() + 3
+    }
+  }
+  for job in value.estimated_jobs {
+    size = size + job.length() + 3
+  }
+  size
+}
+
+///|
+fn write_quoted_report_name(
+  buf : StringBuilder,
+  name : String,
+  first : Bool,
+) -> Unit {
+  for unit in name.code_units() {
+    let code = unit.to_int()
+    if code < 32 || code > 126 || code == 34 || code == 92 {
+      if !first {
+        buf.write_char(',')
+      }
+      buf.write_string(Json::string(name).stringify())
+      return
+    }
+  }
+  if first {
+    buf.write_char('"')
+  } else {
+    buf.write_string(",\"")
+  }
+  buf.write_string(name)
+  buf.write_char('"')
+}
+
+///|
+fn compact_report(value : @testshard.Plan) -> String {
+  let buf = StringBuilder(size_hint=report_size_hint(value))
+  buf.write_string("{\"shards\":[")
+  let mut first = true
+  for shard in value.shards {
+    if !first {
+      buf.write_char(',')
+    }
+    first = false
+    buf.write_string("{\"worker\":")
+    write_quoted_report_name(buf, shard.worker, true)
+    buf.write_string(",\"jobs\":[")
+    let mut first_job = true
+    for job in shard.jobs {
+      write_quoted_report_name(buf, job, first_job)
+      first_job = false
+    }
+    buf.write_string("],\"estimated_ms\":")
+    buf.write_string(shard.estimated_ms.to_string())
+    buf.write_char('}')
+  }
+  buf.write_string("],\"estimated_jobs\":[")
+  let mut first_estimated = true
+  for job in value.estimated_jobs {
+    write_quoted_report_name(buf, job, first_estimated)
+    first_estimated = false
+  }
+  buf.write_string("],\"makespan_ms\":")
+  buf.write_string(value.makespan_ms.to_string())
+  buf.write_string(",\"lower_bound_ms\":")
+  buf.write_string(value.lower_bound_ms.to_string())
+  buf.write_string(",\"within_budget\":")
+  match value.within_budget {
+    Some(flag) => buf.write_string(if flag { "true" } else { "false" })
+    None => buf.write_string("null")
+  }
+  buf.write_char('}')
+  buf.to_string()
+}
+
+///|
 fn main {
   initialize_output()
   let args = arguments()
@@ -40,7 +121,7 @@ fn main {
       @testshard.read_request(value)
     }
     let plan = @testshard.plan(request)
-    write_stdout(@testshard.report(plan).stringify() + "\n")
+    write_stdout(compact_report(plan) + "\n")
     if plan.within_budget == Some(false) {
       set_exit(1)
     }
