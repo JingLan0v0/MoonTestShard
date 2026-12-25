@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.74
+
+Published on 2026-12-26. Write compact CLI reports directly from the plan, preserving JSON escaping and byte order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51813610394) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.73
 
 Published on 2026-12-24. Skip redundant high-byte radix passes during stable placement sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51561024270) ran three shards and audited four checks.

@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.74 publication on 2026-12-26
+
+Write compact CLI reports directly from the plan, preserving JSON escaping and byte order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51813610394) ran three shards and audited four checks.
+
+The release source `4d8a5a048b9060dbed7039cc364cd9ab8251d5a8` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51813610339).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.74.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.74) and registry SHA-256 `78614fc02aa27dee0fad53a3f1f47ac03422498804927f4b5d53d3dac6fc8c42`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.73 publication on 2026-12-24
 
 Skip redundant high-byte radix passes during stable placement sorting. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51561024270) ran three shards and audited four checks.
