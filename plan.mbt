@@ -1495,43 +1495,77 @@ fn uniform_plan(
     if jobs.length() < 32 {
       return None
     }
+    let mut same_required = true
     for job in jobs {
       if job.group is Some(_) ||
-        job.duration_ms.unwrap_or(default_duration) != duration ||
-        job.requires != required {
+        job.duration_ms.unwrap_or(default_duration) != duration {
         return None
       }
-    }
-    let eligible : Array[Int32] = []
-    for i, worker in workers {
-      if required.all(label => worker.labels.contains(label)) {
-        eligible.push(i)
+      if job.requires != required {
+        same_required = false
+        break
       }
     }
-    if eligible.is_empty() {
-      return None
+    if same_required {
+      let eligible : Array[Int32] = []
+      for i, worker in workers {
+        if required.all(label => worker.labels.contains(label)) {
+          eligible.push(i)
+        }
+      }
+      if eligible.is_empty() {
+        return None
+      }
+      let rounds = (jobs.length() + eligible.length() - 1) / eligible.length()
+      let slots : Array[Array[String]] = Array::makei(workers.length(), _ => [])
+      for i in eligible {
+        slots[i] = Array(capacity=rounds)
+      }
+      for i, job in jobs {
+        slots[eligible[i % eligible.length()]].push(job.id)
+      }
+      let shards : Array[Shard] = Array::makei(workers.length(), i => {
+        worker: workers[i].id,
+        jobs: slots[i],
+        estimated_ms: slots[i].length() * duration,
+      })
+      let peak = rounds * duration
+      return Some(finish_plan(shards, jobs, peak, peak, budget))
     }
-    let rounds = (jobs.length() + eligible.length() - 1) / eligible.length()
-    let slots : Array[Array[String]] = Array::makei(workers.length(), _ => [])
-    for i in eligible {
-      slots[i] = Array(capacity=rounds)
-    }
-    for i, job in jobs {
-      slots[eligible[i % eligible.length()]].push(job.id)
-    }
-    let shards : Array[Shard] = Array::makei(workers.length(), i => {
-      worker: workers[i].id,
-      jobs: slots[i],
-      estimated_ms: slots[i].length() * duration,
-    })
-    let peak = rounds * duration
-    return Some(finish_plan(shards, jobs, peak, peak, budget))
   }
+  let mut common_labels : Array[String]? = None
   for job in jobs {
     if job.group is Some(_) ||
-      !job.requires.is_empty() ||
       job.duration_ms.unwrap_or(default_duration) != duration {
       return None
+    }
+    if !job.requires.is_empty() {
+      let common = match common_labels {
+        Some(labels) => labels
+        None => {
+          let mut kept = workers[0].labels.copy()
+          for index in 1..<workers.length() {
+            let labels = workers[index].labels
+            let next : Array[String] = []
+            for label in kept {
+              if labels.contains(label) {
+                next.push(label)
+              }
+            }
+            kept = next
+            if kept.is_empty() {
+              break
+            }
+          }
+          common_labels = Some(kept)
+          kept
+        }
+      }
+      for label in job.requires {
+        if !common.contains(label) {
+          return None
+        }
+      }
     }
   }
   let width = workers.length()

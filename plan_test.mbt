@@ -1607,3 +1607,45 @@ test "budget search reconstructs the first reachable subset across duration scal
     )
   }
 }
+
+///|
+test "mixed requirements round robin when every worker covers every label" {
+  let workers : Array[@testshard.Worker] = Array::makei(4, i => {
+    id: "w" + i.to_string(),
+    labels: ["l0", "l1", "l2", "l3"],
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(40, i => {
+    id: (100 + i).to_string(),
+    duration_ms: None,
+    group: None,
+    requires: ["l" + (i % 4).to_string()],
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 7,
+    budget_ms: Some(70),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, [
+    "100", "104", "108", "112", "116", "120", "124", "128", "132", "136",
+  ])
+  assert_eq(result.shards[1].jobs, [
+    "101", "105", "109", "113", "117", "121", "125", "129", "133", "137",
+  ])
+  assert_eq(result.shards[2].jobs, [
+    "102", "106", "110", "114", "118", "122", "126", "130", "134", "138",
+  ])
+  assert_eq(result.shards[3].jobs, [
+    "103", "107", "111", "115", "119", "123", "127", "131", "135", "139",
+  ])
+  assert_eq(result.shards[0].estimated_ms, 70)
+  assert_eq(result.estimated_jobs.length(), 40)
+  assert_eq(result.makespan_ms, 70)
+  assert_eq(result.lower_bound_ms, 70)
+  assert_eq(result.within_budget, Some(true))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(69), }).within_budget,
+    Some(false),
+  )
+}
