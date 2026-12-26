@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.77 publication on 2026-12-26
+
+Bound worker scans for mixed requirements, rotate equal unrestricted batches and skip sorting placements already in priority order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51951975149) ran three shards and audited four checks.
+
+The release source `d93f86665805a397856427bec8cf2f39815c343e` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51951975161).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.77.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.77) and registry SHA-256 `6f01f8f2688d0debe9fecc7f6ddcc517fee060930d0a850f4a99cfbed2805344`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.76 publication on 2026-12-26
 
 Schedule equal-duration ungrouped jobs directly when varying requirements select the same eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51932465451) ran three shards and audited four checks.

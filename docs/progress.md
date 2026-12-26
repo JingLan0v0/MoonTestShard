@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.77
+
+Published on 2026-12-26. Bound worker scans for mixed requirements, rotate equal unrestricted batches and skip sorting placements already in priority order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51951975149) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.76
 
 Published on 2026-12-26. Schedule equal-duration ungrouped jobs directly when varying requirements select the same eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51932465451) ran three shards and audited four checks.
