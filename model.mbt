@@ -146,21 +146,41 @@ fn validate_label_suffix(
 
 ///|
 fn sorted_unique_jobs(jobs : Array[Job]) -> Array[Job]? {
-  let mut ordered = true
+  let mut pivot = 0
+  let mut checking = true
   for i, job in jobs {
     if !valid_name(job.id) {
       return None
     }
-    if ordered && i > 0 {
+    if checking && i > 0 {
       let order = jobs[i - 1].id.compare(job.id)
       if order == 0 {
         return None
       }
-      ordered = order < 0
+      if order > 0 {
+        if pivot != 0 ||
+          jobs.length() < 64 ||
+          jobs[jobs.length() - 1].id >= jobs[0].id ||
+          jobs[jobs.length() - 2].id >= jobs[jobs.length() - 1].id {
+          checking = false
+        } else {
+          pivot = i
+        }
+      }
     }
   }
-  if ordered {
-    return Some(jobs)
+  if checking {
+    if pivot == 0 {
+      return Some(jobs)
+    }
+    let result : Array[Job] = Array(capacity=jobs.length())
+    for i in pivot..<jobs.length() {
+      result.push(jobs[i])
+    }
+    for i in 0..<pivot {
+      result.push(jobs[i])
+    }
+    return Some(result)
   }
   if jobs.length() >= 32 && jobs[0].id > jobs[1].id {
     let mut i = 2

@@ -1990,3 +1990,33 @@ test "equal labels retain eligibility until a worker drops a requirement" {
   assert_eq(second.within_budget, Some(false))
   assert_eq(workers[0].labels, ["a", "b", "c"])
 }
+
+///|
+test "rotated ids preserve input order and detect overlap between runs" {
+  let jobs : Array[@testshard.Job] = Array::makei(128, i => {
+    id: (1000 + (i + 57) % 128).to_string(),
+    group: None,
+    duration_ms: Some(5),
+    requires: [],
+  })
+  let req : @testshard.Request = {
+    jobs,
+    workers: [{ id: "a", labels: [], }],
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  let result = @testshard.plan(req)
+  assert_eq(
+    result.shards[0].jobs,
+    Array::makei(128, i => (1000 + i).to_string()),
+  )
+  assert_eq(jobs[0].id, "1057")
+  jobs[127] = { ..jobs[127], id: "1057", }
+  let message = try {
+    @testshard.plan(req) |> ignore
+    ""
+  } catch {
+    @testshard.PlanError(s) => s
+  }
+  assert_eq(message, "invalid or duplicate job: 1057")
+}
