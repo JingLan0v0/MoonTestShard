@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.78 publication on 2026-12-26
+
+Reuse equal worker label intersections during uniform scheduling. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51957358578) ran three shards and audited four checks.
+
+The release source `dc2c54ed0c288683896a60869619960fae71fbc8` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51957358564).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.78.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.78) and registry SHA-256 `fd60f8353bebbc9e25240e2ab170e9b7a322b9144330c33b1a4dc43fe9be10b7`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.77 publication on 2026-12-26
 
 Bound worker scans for mixed requirements, rotate equal unrestricted batches and skip sorting placements already in priority order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51951975149) ran three shards and audited four checks.

@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.78
+
+Published on 2026-12-26. Reuse equal worker label intersections during uniform scheduling. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51957358578) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.77
 
 Published on 2026-12-26. Bound worker scans for mixed requirements, rotate equal unrestricted batches and skip sorting placements already in priority order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51951975149) ran three shards and audited four checks.
