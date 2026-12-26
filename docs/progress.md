@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.81
+
+Published on 2026-12-26. Reuse validation for alternating long job requirement sequences within a plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51968150583) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.80
 
 Published on 2026-12-26. Avoid repeated validation of identical long worker label sequences within a single plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51965154057) ran three shards and audited four checks.

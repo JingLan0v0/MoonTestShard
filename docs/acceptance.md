@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.81 publication on 2026-12-26
+
+Reuse validation for alternating long job requirement sequences within a plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51968150583) ran three shards and audited four checks.
+
+The release source `4deb76dc65e582f0da208a22893c69a2b9dcdbe3` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51968150554).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.81.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.81) and registry SHA-256 `d0e52052242093fe9d588b8259d4b8c43ac2b73d40d10e457371275ba1384982`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.80 publication on 2026-12-26
 
 Avoid repeated validation of identical long worker label sequences within a single plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51965154057) ran three shards and audited four checks.
