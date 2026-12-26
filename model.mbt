@@ -239,7 +239,9 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
   } else {
     Some(Map([]))
   }
-  let mut previous : Array[String]? = None
+  let mut previous : Array[String] = []
+  let mut alternate : Array[String] = []
+  let mut diverse = false
   let mut previous_short : Array[String] = []
   let mut label_uses : Map[String, LabelUse]? = None
   for index, job in request.jobs {
@@ -258,7 +260,10 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
       continue
     }
     if required.length() > 8 && required.length() <= 16 {
-      if previous is Some(validated) && required == validated {
+      if required == previous {
+        continue
+      }
+      if !diverse && required == alternate {
         continue
       }
       let uses = match label_uses {
@@ -281,7 +286,14 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
         }
         last.job_index = index
       }
-      previous = Some(required)
+      if !diverse {
+        if !alternate.is_empty() {
+          diverse = true
+        } else {
+          alternate = previous
+        }
+      }
+      previous = required
     } else if required.length() > 4 && required.length() <= 8 {
       let limit = previous_short.length().min(required.length())
       let mut prefix = 0

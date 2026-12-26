@@ -2055,3 +2055,34 @@ test "repeated worker labels still check ids and changed suffixes on each call" 
     )
   }
 }
+
+///|
+test "alternating long requirements validate changes after a third combination" {
+  let labels = Array::makei(16, i => i.to_string())
+  let jobs : Array[@testshard.Job] = Array::makei(64, i => {
+    id: (100 + i).to_string(),
+    group: None,
+    duration_ms: Some(1),
+    requires: Array::makei(10, j => labels[j + i % 2]),
+  })
+  let req : @testshard.Request = {
+    jobs,
+    workers: [{ id: "w", labels, }],
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  assert_eq(@testshard.plan(req).makespan_ms, 64)
+  jobs[32].requires[9] = "15"
+  assert_eq(@testshard.plan(req).shards[0].jobs.length(), 64)
+  for i in [62, 2] {
+    jobs[i].requires[9] = "0"
+    let error = try {
+      @testshard.plan(req) |> ignore
+      ""
+    } catch {
+      @testshard.PlanError(s) => s
+    }
+    jobs[i].requires[9] = "9"
+    assert_eq(error, "invalid or duplicate required label: 0")
+  }
+}
