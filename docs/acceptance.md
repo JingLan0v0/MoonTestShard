@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.76 publication on 2026-12-26
+
+Schedule equal-duration ungrouped jobs directly when varying requirements select the same eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51932465451) ran three shards and audited four checks.
+
+The release source `17f27fc58628c6e1452d283415c29eecd1641b94` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51932465449).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.76.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.76) and registry SHA-256 `b6bc9f17774808e5fbf283ff805596a396677e4b0aac7f1cfebc0d2651c74712`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.75 publication on 2026-12-26
 
 Use direct round-robin scheduling for ungrouped jobs with equal estimates and varied requirements met by every worker. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51901849437) ran three shards and audited four checks.

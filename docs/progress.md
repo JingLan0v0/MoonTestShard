@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.76
+
+Published on 2026-12-26. Schedule equal-duration ungrouped jobs directly when varying requirements select the same eligible workers. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51932465451) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.75
 
 Published on 2026-12-26. Use direct round-robin scheduling for ungrouped jobs with equal estimates and varied requirements met by every worker. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51901849437) ran three shards and audited four checks.
