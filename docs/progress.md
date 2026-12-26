@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.79
+
+Published on 2026-12-26. Recognize rotated strictly increasing job IDs during validation and restore order without a full sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51962166494) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.78
 
 Published on 2026-12-26. Reuse equal worker label intersections during uniform scheduling. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51957358578) ran three shards and audited four checks.

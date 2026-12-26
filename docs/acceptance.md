@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.79 publication on 2026-12-26
+
+Recognize rotated strictly increasing job IDs during validation and restore order without a full sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51962166494) ran three shards and audited four checks.
+
+The release source `39beda67607580059822cc9777a527c3c95d9829` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51962166580).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.79.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.79) and registry SHA-256 `1727f6f51167ebdb1415ffc2c0b664adcba810efeae3f5ca70287047533e19e1`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.78 publication on 2026-12-26
 
 Reuse equal worker label intersections during uniform scheduling. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51957358578) ran three shards and audited four checks.
