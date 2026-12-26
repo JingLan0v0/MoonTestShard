@@ -2020,3 +2020,38 @@ test "rotated ids preserve input order and detect overlap between runs" {
   }
   assert_eq(message, "invalid or duplicate job: 1057")
 }
+
+///|
+test "repeated worker labels still check ids and changed suffixes on each call" {
+  let workers : Array[@testshard.Worker] = Array::makei(8, i => {
+    id: i.to_string(),
+    labels: Array::makei(16, j => j.to_string()),
+  })
+  let req : @testshard.Request = {
+    jobs: [],
+    workers,
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  @testshard.plan(req) |> ignore
+  workers[7].labels[15] = "0"
+  for same in [false, true] {
+    if same {
+      workers[7] = { ..workers[7], id: "0", }
+    }
+    let message = try {
+      @testshard.plan(req) |> ignore
+      ""
+    } catch {
+      @testshard.PlanError(s) => s
+    }
+    assert_eq(
+      message,
+      if same {
+        "invalid or duplicate worker: 0"
+      } else {
+        "invalid or duplicate worker label: 0"
+      },
+    )
+  }
+}

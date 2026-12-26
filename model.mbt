@@ -220,8 +220,15 @@ fn validated_jobs(request : Request) -> Array[Job] raise PlanError {
     raise PlanError("invalid budget")
   }
   let workers : Map[String, Bool] = Map([], capacity=request.workers.length())
-  for worker in request.workers {
+  let mut misses = 0
+  for i, worker in request.workers {
     require_unique(workers, worker.id, "worker")
+    if i > 0 && worker.labels.length() > 8 && misses < 3 {
+      if worker.labels == request.workers[i - 1].labels {
+        continue
+      }
+      misses += 1
+    }
     validate_labels(worker.labels, "worker label")
   }
   let sorted = sorted_unique_jobs(request.jobs)
