@@ -1649,3 +1649,200 @@ test "mixed requirements round robin when every worker covers every label" {
     Some(false),
   )
 }
+
+///|
+test "shared eligibility mask rotates mixed requirements with default and explicit durations" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    id: "w" + (i / 10).to_string() + (i % 10).to_string(),
+    labels: if i < 8 {
+      ["gpu", "cpu"]
+    } else {
+      ["cpu"]
+    },
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(64, i => {
+    id: "j" + (i / 10).to_string() + (i % 10).to_string(),
+    duration_ms: if i % 2 == 0 {
+      None
+    } else {
+      Some(7)
+    },
+    group: None,
+    requires: if i % 2 == 0 {
+      ["gpu"]
+    } else {
+      ["gpu", "cpu"]
+    },
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 7,
+    budget_ms: Some(56),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, [
+    "j00", "j08", "j16", "j24", "j32", "j40", "j48", "j56",
+  ])
+  assert_eq(result.shards[7].jobs, [
+    "j07", "j15", "j23", "j31", "j39", "j47", "j55", "j63",
+  ])
+  for i in 8..<32 {
+    assert_eq(result.shards[i].jobs, [])
+  }
+  assert_eq(result.shards[0].estimated_ms, 56)
+  assert_eq(result.estimated_jobs.length(), 32)
+  assert_eq(result.estimated_jobs[0], "j00")
+  assert_eq(result.estimated_jobs[31], "j62")
+  assert_eq(result.makespan_ms, 56)
+  assert_eq(result.lower_bound_ms, 56)
+  assert_eq(result.within_budget, Some(true))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(55), }).within_budget,
+    Some(false),
+  )
+}
+
+///|
+test "a different eligible subset at the last job keeps the general placement" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    id: "w" + (i / 10).to_string() + (i % 10).to_string(),
+    labels: if i < 8 {
+      ["gpu", "cpu"]
+    } else {
+      ["cpu"]
+    },
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(40, i => {
+    id: "j" + (i / 10).to_string() + (i % 10).to_string(),
+    duration_ms: None,
+    group: None,
+    requires: if i == 39 {
+      ["cpu"]
+    } else {
+      ["gpu"]
+    },
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 5,
+    budget_ms: Some(25),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, ["j00", "j08", "j16", "j24", "j32"])
+  assert_eq(result.shards[6].jobs, ["j06", "j14", "j22", "j30", "j38"])
+  assert_eq(result.shards[7].jobs, ["j07", "j15", "j23", "j31"])
+  let mut last_shard = 0
+  for i in 8..<32 {
+    if result.shards[i].jobs.contains("j39") {
+      last_shard = i
+    }
+  }
+  assert_true(last_shard > 7)
+  assert_eq(result.shards[0].estimated_ms, 25)
+  assert_eq(result.makespan_ms, 25)
+  assert_eq(result.lower_bound_ms, 25)
+  assert_eq(result.within_budget, Some(true))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(24), }).within_budget,
+    Some(false),
+  )
+}
+
+///|
+test "the last eligible worker bit and missing labels keep their errors" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    id: "w" + (i / 10).to_string() + (i % 10).to_string(),
+    labels: if i == 31 {
+      ["gpu", "windows"]
+    } else {
+      []
+    },
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(40, i => {
+    id: "j" + (i / 10).to_string() + (i % 10).to_string(),
+    duration_ms: None,
+    group: None,
+    requires: if i % 2 == 0 {
+      ["windows"]
+    } else {
+      ["gpu", "windows"]
+    },
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 3,
+    budget_ms: Some(120),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(
+    result.shards[31].jobs,
+    Array::makei(40, i => "j" + (i / 10).to_string() + (i % 10).to_string()),
+  )
+  for i in 0..<31 {
+    assert_eq(result.shards[i].jobs, [])
+  }
+  assert_eq(result.shards[31].estimated_ms, 120)
+  assert_eq(result.estimated_jobs.length(), 40)
+  assert_eq(result.makespan_ms, 120)
+  assert_eq(result.lower_bound_ms, 120)
+  assert_eq(result.within_budget, Some(true))
+  assert_eq(
+    @testshard.plan({ ..request, budget_ms: Some(119), }).within_budget,
+    Some(false),
+  )
+  jobs[0].requires[0] = "absent"
+  let message = try {
+    @testshard.plan(request) |> ignore
+    ""
+  } catch {
+    @testshard.PlanError(m) => m
+  }
+  assert_eq(message, "no eligible worker for job j00")
+}
+
+///|
+test "a group still keeps jobs together when mixed requirements share eligibility" {
+  let request : @testshard.Request = {
+    workers: [
+      { id: "w0", labels: ["gpu", "cpu"], },
+      { id: "w1", labels: ["gpu", "cpu"], },
+    ],
+    jobs: [
+      { id: "a", duration_ms: None, group: Some("pair"), requires: ["gpu"], },
+      { id: "b", duration_ms: None, group: Some("pair"), requires: ["cpu"], },
+      { id: "c", duration_ms: None, group: None, requires: ["gpu"], },
+      { id: "d", duration_ms: None, group: None, requires: ["cpu"], },
+    ],
+    default_duration_ms: 5,
+    budget_ms: None,
+  }
+  let result = @testshard.plan(request)
+  let grouped = result.shards.filter(shard => shard.jobs.contains("a"))
+  assert_eq(grouped.length(), 1)
+  assert_true(grouped[0].jobs.contains("b"))
+  assert_eq(result.estimated_jobs.length(), 4)
+}
+
+///|
+test "shared eligibility path keeps duplicate job validation first" {
+  let request : @testshard.Request = {
+    workers: [{ id: "w0", labels: ["gpu"], }, { id: "w1", labels: ["cpu"], }],
+    jobs: [
+      { id: "a", duration_ms: None, group: None, requires: ["gpu"], },
+      { id: "a", duration_ms: None, group: None, requires: ["cpu"], },
+      { id: "c", duration_ms: None, group: None, requires: [], },
+    ],
+    default_duration_ms: 5,
+    budget_ms: Some(5),
+  }
+  let message = try {
+    @testshard.plan(request) |> ignore
+    ""
+  } catch {
+    @testshard.PlanError(m) => m
+  }
+  assert_eq(message, "invalid or duplicate job: a")
+}

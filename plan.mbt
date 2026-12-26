@@ -1534,6 +1534,7 @@ fn uniform_plan(
     }
   }
   let mut common_labels : Array[String]? = None
+  let mut all_covered = true
   for job in jobs {
     if job.group is Some(_) ||
       job.duration_ms.unwrap_or(default_duration) != duration {
@@ -1563,10 +1564,17 @@ fn uniform_plan(
       }
       for label in job.requires {
         if !common.contains(label) {
-          return None
+          all_covered = false
+          break
         }
       }
+      if !all_covered {
+        break
+      }
     }
+  }
+  if !all_covered {
+    return same_eligibility_plan(jobs, workers, default_duration, budget)
   }
   let width = workers.length()
   let rounds = (jobs.length() + width - 1) / width
@@ -1593,6 +1601,110 @@ fn uniform_plan(
     lower_bound_ms: makespan,
     within_budget: budget.map(limit => makespan <= limit),
   })
+}
+
+///|
+fn same_eligibility_plan(
+  jobs : Array[Job],
+  workers : Array[Worker],
+  default_duration : Int32,
+  budget : Int32?,
+) -> Plan? {
+  if jobs.is_empty() {
+    return None
+  }
+  let duration = jobs[0].duration_ms.unwrap_or(default_duration)
+  let all_workers = 0xffffffffU >> (32 - workers.length())
+  let mut label_workers : Map[String, UInt32]? = None
+  let cached_reqs : Array[Array[String]] = []
+  let cached_masks : Array[UInt32] = []
+  let mut first_mask : UInt32? = None
+  for job in jobs {
+    if job.group is Some(_) ||
+      job.duration_ms.unwrap_or(default_duration) != duration {
+      return None
+    }
+    let required = job.requires
+    let mask = if required.is_empty() {
+      all_workers
+    } else {
+      let mut found : UInt32? = None
+      for cache_index in 0..<cached_reqs.length() {
+        let cached = cached_reqs.unsafe_get(cache_index)
+        if cached.length() == required.length() {
+          let mut same = true
+          for index in 0..<required.length() {
+            if cached.unsafe_get(index) != required.unsafe_get(index) {
+              same = false
+              break
+            }
+          }
+          if same {
+            found = Some(cached_masks.unsafe_get(cache_index))
+            break
+          }
+        }
+      }
+      match found {
+        Some(value) => value
+        None => {
+          let map = match label_workers {
+            Some(existing) => existing
+            None => {
+              let created = index_labels(workers)
+              label_workers = Some(created)
+              created
+            }
+          }
+          let mut computed = all_workers
+          for label in required {
+            computed = computed & map.get(label).unwrap_or(0U)
+            if computed == 0U {
+              break
+            }
+          }
+          if cached_reqs.length() < 4 {
+            cached_reqs.push(required)
+            cached_masks.push(computed)
+          }
+          computed
+        }
+      }
+    }
+    if mask == 0U {
+      return None
+    }
+    match first_mask {
+      Some(expected) => if mask != expected { return None }
+      None => first_mask = Some(mask)
+    }
+  }
+  let eligible_mask = match first_mask {
+    Some(value) => value
+    None => return None
+  }
+  let eligible : Array[Int32] = Array(capacity=eligible_mask.popcnt())
+  let mut remaining = eligible_mask
+  while remaining != 0U {
+    eligible.push(remaining.ctz())
+    remaining = remaining & (remaining - 1U)
+  }
+  let width = workers.length()
+  let rounds = (jobs.length() + eligible.length() - 1) / eligible.length()
+  let assignments : Array[Array[String]] = Array::makei(width, _ => [])
+  for index in eligible {
+    assignments[index] = Array(capacity=rounds)
+  }
+  for index, job in jobs {
+    assignments[eligible[index % eligible.length()]].push(job.id)
+  }
+  let shards : Array[Shard] = Array::makei(width, index => {
+    worker: workers[index].id,
+    jobs: assignments[index],
+    estimated_ms: assignments[index].length() * duration,
+  })
+  let peak = rounds * duration
+  Some(finish_plan(shards, jobs, peak, peak, budget))
 }
 
 ///|
