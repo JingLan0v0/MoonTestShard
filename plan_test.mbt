@@ -1846,3 +1846,113 @@ test "shared eligibility path keeps duplicate job validation first" {
   }
   assert_eq(message, "invalid or duplicate job: a")
 }
+
+///|
+test "shared eligibility masks recompute uncached requirement patterns" {
+  let patterns : Array[Array[String]] = [
+    ["a"],
+    ["b"],
+    ["a", "b"],
+    ["b", "a"],
+    ["a", "b", "c"],
+    ["c", "b", "a"],
+  ]
+  let workers : Array[@testshard.Worker] = [
+    { id: "w0", labels: ["a", "b", "c"], },
+    { id: "w1", labels: ["a", "b", "c"], },
+    { id: "w2", labels: ["c"], },
+    { id: "w3", labels: ["c"], },
+  ]
+  let jobs : Array[@testshard.Job] = Array::makei(40, i => {
+    id: if i < 10 {
+      "j0" + i.to_string()
+    } else {
+      "j" + i.to_string()
+    },
+    duration_ms: None,
+    group: None,
+    requires: patterns[i % 6],
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    default_duration_ms: 5,
+    budget_ms: Some(100),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, [
+    "j00", "j02", "j04", "j06", "j08", "j10", "j12", "j14", "j16", "j18", "j20",
+    "j22", "j24", "j26", "j28", "j30", "j32", "j34", "j36", "j38",
+  ])
+  assert_eq(result.shards[1].jobs, [
+    "j01", "j03", "j05", "j07", "j09", "j11", "j13", "j15", "j17", "j19", "j21",
+    "j23", "j25", "j27", "j29", "j31", "j33", "j35", "j37", "j39",
+  ])
+  assert_eq(result.shards[2].jobs, [])
+  assert_eq(result.shards[3].jobs, [])
+  assert_eq(result.estimated_jobs.length(), 40)
+  assert_eq(result.makespan_ms, 100)
+  assert_eq(result.lower_bound_ms, 100)
+  assert_eq(result.within_budget, Some(true))
+}
+
+///|
+test "equal group loads rotate whole batches even when group sizes vary" {
+  let jobs : Array[@testshard.Job] = []
+  for i in 100..<133 {
+    let key = i.to_string()
+    let size = if i % 2 == 0 { 1 } else { 2 }
+    for j in 0..<size {
+      jobs.push({
+        id: key + j.to_string(),
+        requires: [],
+        duration_ms: Some(10 / size),
+        group: Some(key),
+      })
+    }
+  }
+  let request : @testshard.Request = {
+    jobs,
+    workers: Array::makei(4, i => { id: i.to_string(), labels: [], }),
+    default_duration_ms: 5,
+    budget_ms: Some(89),
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.makespan_ms, 90)
+  assert_eq(result.lower_bound_ms, 90)
+  assert_eq(result.within_budget, Some(false))
+  assert_eq(result.shards[1].jobs.length(), 16)
+  assert_eq(result.shards[1].jobs[0], "1010")
+  assert_eq(result.shards[1].jobs[1], "1011")
+  assert_eq(result.shards[0].jobs[8], "1320")
+}
+
+///|
+test "ordered placements respect the last duration and eligibility changes" {
+  let jobs : Array[@testshard.Job] = Array::makei(256, i => {
+    id: (1000 + i).to_string(),
+    duration_ms: Some(256 - i),
+    group: None,
+    requires: [],
+  })
+  let request : @testshard.Request = {
+    jobs,
+    workers: [{ id: "a", labels: [], }],
+    default_duration_ms: 1,
+    budget_ms: None,
+  }
+  let result = @testshard.plan(request)
+  assert_eq(result.shards[0].jobs, jobs.map(job => job.id))
+  jobs[255] = { ..jobs[255], duration_ms: Some(256), }
+  let changed = @testshard.plan(request)
+  assert_eq(changed.shards[0].jobs[0], "1000")
+  assert_eq(changed.shards[0].jobs[1], "1255")
+  jobs[255] = { ..jobs[255], duration_ms: Some(1), requires: ["gpu"], }
+  let workers : Array[@testshard.Worker] = [
+    { id: "a", labels: [], },
+    { id: "b", labels: ["gpu"], },
+  ]
+  assert_true(
+    @testshard.plan({ ..request, workers, }).shards[1].jobs.contains("1255"),
+  )
+}

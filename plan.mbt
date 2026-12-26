@@ -1615,10 +1615,9 @@ fn same_eligibility_plan(
   }
   let duration = jobs[0].duration_ms.unwrap_or(default_duration)
   let all_workers = 0xffffffffU >> (32 - workers.length())
-  let mut label_workers : Map[String, UInt32]? = None
+  let mut indexed : Map[String, UInt32]? = None
   let cached_reqs : Array[Array[String]] = []
-  let cached_masks : Array[UInt32] = []
-  let mut first_mask : UInt32? = None
+  let mut eligible_mask = 0U
   for job in jobs {
     if job.group is Some(_) ||
       job.duration_ms.unwrap_or(default_duration) != duration {
@@ -1628,8 +1627,13 @@ fn same_eligibility_plan(
     let mask = if required.is_empty() {
       all_workers
     } else {
-      let mut found : UInt32? = None
-      for cache_index in 0..<cached_reqs.length() {
+      let mut found = false
+      let cache_count = if required.length() <= 2 && indexed is Some(_) {
+        0
+      } else {
+        cached_reqs.length()
+      }
+      for cache_index in 0..<cache_count {
         let cached = cached_reqs.unsafe_get(cache_index)
         if cached.length() == required.length() {
           let mut same = true
@@ -1640,48 +1644,55 @@ fn same_eligibility_plan(
             }
           }
           if same {
-            found = Some(cached_masks.unsafe_get(cache_index))
+            found = true
             break
           }
         }
       }
-      match found {
-        Some(value) => value
-        None => {
-          let map = match label_workers {
-            Some(existing) => existing
-            None => {
-              let created = index_labels(workers)
-              label_workers = Some(created)
-              created
-            }
+      if found {
+        continue
+      }
+      if cached_reqs.length() == 4 {
+        let labels = match indexed {
+          Some(map) => map
+          None => {
+            let map = index_labels(workers)
+            indexed = Some(map)
+            map
           }
-          let mut computed = all_workers
+        }
+        let mut mask = all_workers
+        for label in required {
+          mask = mask & labels.get(label).unwrap_or(0U)
+          if mask == 0U {
+            break
+          }
+        }
+        mask
+      } else {
+        let mut computed = 0U
+        let mut bit = 1U
+        for worker in workers {
+          let mut matches = true
           for label in required {
-            computed = computed & map.get(label).unwrap_or(0U)
-            if computed == 0U {
+            if !worker.labels.contains(label) {
+              matches = false
               break
             }
           }
-          if cached_reqs.length() < 4 {
-            cached_reqs.push(required)
-            cached_masks.push(computed)
+          if matches {
+            computed = computed | bit
           }
-          computed
+          bit = bit << 1
         }
+        cached_reqs.push(required)
+        computed
       }
     }
-    if mask == 0U {
+    if mask == 0U || (eligible_mask != 0U && mask != eligible_mask) {
       return None
     }
-    match first_mask {
-      Some(expected) => if mask != expected { return None }
-      None => first_mask = Some(mask)
-    }
-  }
-  let eligible_mask = match first_mask {
-    Some(value) => value
-    None => return None
+    eligible_mask = mask
   }
   let eligible : Array[Int32] = Array(capacity=eligible_mask.popcnt())
   let mut remaining = eligible_mask
@@ -1746,6 +1757,28 @@ pub fn plan(request : Request) -> Plan raise PlanError {
     return result
   }
   let batches = group_jobs(jobs, request.default_duration_ms)
+  if batches.length() >= 32 && batches.length() < jobs.length() {
+    let duration = batches[0].estimate
+    if batches.all(batch => batch.estimate == duration) &&
+      jobs.all(job => job.requires.is_empty()) {
+      let assigned : Array[Array[String]] = Array::makei(worker_count, _ => [])
+      for i, batch in batches {
+        let ids = assigned[i % worker_count]
+        for job in batch.jobs {
+          ids.push(job.id)
+        }
+      }
+      let base = batches.length() / worker_count
+      let extra = batches.length() % worker_count
+      let peak = (base + (if extra == 0 { 0 } else { 1 })) * duration
+      let shards : Array[Shard] = Array::makei(worker_count, i => {
+        worker: workers[i].id,
+        jobs: assigned[i],
+        estimated_ms: (base + (if i < extra { 1 } else { 0 })) * duration,
+      })
+      return finish_plan(shards, jobs, peak, peak, request.budget_ms)
+    }
+  }
   let options = placements(batches, workers)
   if direct_assignment(options) {
     let assigned : Array[Array[String]] = Array::makei(worker_count, _ => [])
@@ -1939,6 +1972,18 @@ fn sort_placements(result : Array[Placement]) -> Array[Placement] {
       }
       a.order - b.order
     })
+    return result
+  }
+  let width = result[0].eligible.length()
+  let mut ordered = true
+  for i in 1..<n {
+    if result[i].eligible.length() != width ||
+      result[i - 1].batch.estimate < result[i].batch.estimate {
+      ordered = false
+      break
+    }
+  }
+  if ordered {
     return result
   }
   let sorted = sort_by_estimate_desc(result)
