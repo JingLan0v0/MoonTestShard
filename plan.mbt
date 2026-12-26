@@ -1544,9 +1544,12 @@ fn uniform_plan(
       let common = match common_labels {
         Some(labels) => labels
         None => {
-          let mut kept = workers[0].labels.copy()
+          let mut kept = workers[0].labels
           for index in 1..<workers.length() {
             let labels = workers[index].labels
+            if kept == labels {
+              continue
+            }
             let next : Array[String] = []
             for label in kept {
               if labels.contains(label) {

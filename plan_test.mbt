@@ -1956,3 +1956,37 @@ test "ordered placements respect the last duration and eligibility changes" {
     @testshard.plan({ ..request, workers, }).shards[1].jobs.contains("1255"),
   )
 }
+
+///|
+test "equal labels retain eligibility until a worker drops a requirement" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, i => {
+    id: (100 + i).to_string(),
+    labels: ["a", "b", "c"],
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(64, i => {
+    id: (100 + i).to_string(),
+    requires: if i % 2 == 0 {
+      ["b"]
+    } else {
+      ["b", "a"]
+    },
+    group: None,
+    duration_ms: Some(1),
+  })
+  let request : @testshard.Request = {
+    workers,
+    jobs,
+    budget_ms: Some(2),
+    default_duration_ms: 1,
+  }
+  let first = @testshard.plan(request)
+  assert_eq(first.shards[31].jobs, ["131", "163"])
+  workers[1] = { ..workers[1], labels: ["c", "b", "a"], }
+  assert_eq(@testshard.plan(request).shards[31].jobs, first.shards[31].jobs)
+  workers[31].labels[1] = "d"
+  let second = @testshard.plan(request)
+  assert_eq(second.shards[31].jobs.length(), 0)
+  assert_eq(second.makespan_ms, 3)
+  assert_eq(second.within_budget, Some(false))
+  assert_eq(workers[0].labels, ["a", "b", "c"])
+}
