@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.80 publication on 2026-12-26
+
+Avoid repeated validation of identical long worker label sequences within a single plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51965154057) ran three shards and audited four checks.
+
+The release source `31b843e0bb90193d5881137e43f15fbf2f4e1d2b` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51965154160).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.80.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.80) and registry SHA-256 `65e1aa109ecf9c47ef648cfdc0c97e3bbf4468cc18ee671dd2d3d113fc654b8b`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.79 publication on 2026-12-26
 
 Recognize rotated strictly increasing job IDs during validation and restore order without a full sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51962166494) ran three shards and audited four checks.

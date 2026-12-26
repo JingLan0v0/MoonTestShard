@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.80
+
+Published on 2026-12-26. Avoid repeated validation of identical long worker label sequences within a single plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51965154057) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.79
 
 Published on 2026-12-26. Recognize rotated strictly increasing job IDs during validation and restore order without a full sort. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51962166494) ran three shards and audited four checks.
