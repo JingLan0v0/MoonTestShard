@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.75 publication on 2026-12-26
+
+Use direct round-robin scheduling for ungrouped jobs with equal estimates and varied requirements met by every worker. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51901849437) ran three shards and audited four checks.
+
+The release source `8c62ca410c553bb1b7518afff776b2ef66df5f4c` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51901849316).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.75.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.75) and registry SHA-256 `23ef91a319154001977e7b9704c2c61ed0d39223b822ed50b25f73d938432833`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.74 publication on 2026-12-26
 
 Write compact CLI reports directly from the plan, preserving JSON escaping and byte order. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51813610394) ran three shards and audited four checks.
