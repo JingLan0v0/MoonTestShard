@@ -2086,3 +2086,29 @@ test "alternating long requirements validate changes after a third combination" 
     assert_eq(error, "invalid or duplicate required label: 0")
   }
 }
+
+///|
+test "distinct worker labels resolve the high bit across a large index" {
+  let workers : Array[@testshard.Worker] = Array::makei(32, w => {
+    id: (100 + w).to_string(),
+    labels: Array::makei(16, k => (16 * w + k).to_string()),
+  })
+  let jobs : Array[@testshard.Job] = Array::makei(1024, j => {
+    id: (1000 + j).to_string(),
+    duration_ms: Some(1 + j % 11),
+    group: None,
+    requires: [(16 * (j % 32) + j / 32 % 16).to_string()],
+  })
+  let result = @testshard.plan({
+    workers,
+    jobs,
+    default_duration_ms: 1,
+    budget_ms: None,
+  })
+  assert_eq(result.shards.length(), 32)
+  for i, shard in result.shards {
+    let assigned = shard.jobs.copy()
+    assigned.sort()
+    assert_eq(assigned, Array::makei(32, n => (1000 + i + 32 * n).to_string()))
+  }
+}

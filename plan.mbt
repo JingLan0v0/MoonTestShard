@@ -1480,6 +1480,36 @@ fn round_bound(lower : Int32, granularity : Int32) -> Int32 {
 }
 
 ///|
+fn round_robin_slots(
+  jobs : Array[Job],
+  width : Int32,
+  eligible : Array[Int32],
+) -> Array[Array[String]] {
+  let count = eligible.length()
+  let base = jobs.length() / count
+  let extra = jobs.length() % count
+  let slots : Array[Array[String]] = Array::makei(width, _ => [])
+  let total = jobs.length()
+  for slot_index, worker in eligible {
+    slots.unsafe_set(
+      worker,
+      Array::make(base + (if slot_index < extra { 1 } else { 0 }), ""),
+    )
+  }
+  for slot_index, worker in eligible {
+    let destination = slots.unsafe_get(worker)
+    let mut position = 0
+    let mut source = slot_index
+    while source < total {
+      destination.unsafe_set(position, jobs.unsafe_get(source).id)
+      position += 1
+      source += count
+    }
+  }
+  slots
+}
+
+///|
 fn uniform_plan(
   jobs : Array[Job],
   workers : Array[Worker],
@@ -1497,9 +1527,12 @@ fn uniform_plan(
     }
     let mut same_required = true
     for job in jobs {
-      if job.group is Some(_) ||
-        job.duration_ms.unwrap_or(default_duration) != duration {
+      if job.group is Some(_) {
         return None
+      }
+      match job.duration_ms {
+        Some(n) => if n != duration { return None }
+        None => if default_duration != duration { return None }
       }
       if job.requires != required {
         same_required = false
@@ -1536,9 +1569,12 @@ fn uniform_plan(
   let mut common_labels : Array[String]? = None
   let mut all_covered = true
   for job in jobs {
-    if job.group is Some(_) ||
-      job.duration_ms.unwrap_or(default_duration) != duration {
+    if job.group is Some(_) {
       return None
+    }
+    match job.duration_ms {
+      Some(n) => if n != duration { return None }
+      None => if default_duration != duration { return None }
     }
     if !job.requires.is_empty() {
       let common = match common_labels {
@@ -1582,20 +1618,37 @@ fn uniform_plan(
   let width = workers.length()
   let rounds = (jobs.length() + width - 1) / width
   let makespan = rounds * duration
-  let assignments : Array[Array[String]] = Array::makei(width, _ => {
-    Array(capacity=rounds)
+  let base = jobs.length() / width
+  let extra = jobs.length() % width
+  let assignments : Array[Array[String]] = Array::makei(width, i => {
+    Array::make(base + (if i < extra { 1 } else { 0 }), "")
   })
-  let estimated_jobs : Array[String] = []
-  for i, job in jobs {
-    assignments[i % width].push(job.id)
+  let mut estimated_count = 0
+  for job in jobs {
     if job.duration_ms is None {
-      estimated_jobs.push(job.id)
+      estimated_count += 1
+    }
+  }
+  let estimated_jobs : Array[String] = Array::make(estimated_count, "")
+  let mut estimated_index = 0
+  let mut slot = 0
+  let mut position = 0
+  for job in jobs {
+    assignments.unsafe_get(slot).unsafe_set(position, job.id)
+    if job.duration_ms is None {
+      estimated_jobs.unsafe_set(estimated_index, job.id)
+      estimated_index += 1
+    }
+    slot += 1
+    if slot == width {
+      slot = 0
+      position += 1
     }
   }
   let shards : Array[Shard] = Array::makei(width, i => {
-    worker: workers[i].id,
-    jobs: assignments[i],
-    estimated_ms: assignments[i].length() * duration,
+    worker: workers.unsafe_get(i).id,
+    jobs: assignments.unsafe_get(i),
+    estimated_ms: assignments.unsafe_get(i).length() * duration,
   })
   Some({
     shards,
@@ -1622,9 +1675,12 @@ fn same_eligibility_plan(
   let cached_reqs : Array[Array[String]] = []
   let mut eligible_mask = 0U
   for job in jobs {
-    if job.group is Some(_) ||
-      job.duration_ms.unwrap_or(default_duration) != duration {
+    if job.group is Some(_) {
       return None
+    }
+    match job.duration_ms {
+      Some(n) => if n != duration { return None }
+      None => if default_duration != duration { return None }
     }
     let required = job.requires
     let mask = if required.is_empty() {
@@ -1639,12 +1695,20 @@ fn same_eligibility_plan(
       for cache_index in 0..<cache_count {
         let cached = cached_reqs.unsafe_get(cache_index)
         if cached.length() == required.length() {
-          let mut same = true
-          for index in 0..<required.length() {
-            if cached.unsafe_get(index) != required.unsafe_get(index) {
-              same = false
-              break
+          let same = if required.length() == 1 {
+            cached.unsafe_get(0) == required.unsafe_get(0)
+          } else if required.length() == 2 {
+            cached.unsafe_get(0) == required.unsafe_get(0) &&
+            cached.unsafe_get(1) == required.unsafe_get(1)
+          } else {
+            let mut equal = true
+            for index in 0..<required.length() {
+              if cached.unsafe_get(index) != required.unsafe_get(index) {
+                equal = false
+                break
+              }
             }
+            equal
           }
           if same {
             found = true
@@ -1705,13 +1769,7 @@ fn same_eligibility_plan(
   }
   let width = workers.length()
   let rounds = (jobs.length() + eligible.length() - 1) / eligible.length()
-  let assignments : Array[Array[String]] = Array::makei(width, _ => [])
-  for index in eligible {
-    assignments[index] = Array(capacity=rounds)
-  }
-  for index, job in jobs {
-    assignments[eligible[index % eligible.length()]].push(job.id)
-  }
+  let assignments = round_robin_slots(jobs, width, eligible)
   let shards : Array[Shard] = Array::makei(width, index => {
     worker: workers[index].id,
     jobs: assignments[index],
