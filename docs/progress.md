@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.82
+
+Published on 2026-12-27. Reduce planning overhead while retaining indexed label lookup for large sets. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52118185633) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.81
 
 Published on 2026-12-26. Reuse validation for alternating long job requirement sequences within a plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51968150583) ran three shards and audited four checks.

@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.82 publication on 2026-12-27
+
+Reduce planning overhead while retaining indexed label lookup for large sets. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52118185633) ran three shards and audited four checks.
+
+The release source `8d0d19cf370c1d56699896dc5f3b0df8da293413` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52118185629).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.82.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.82) and registry SHA-256 `50b5e1152ec31dee2101a2467d0d6953b6d02fc80083799bec4f5876abbc1cd0`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.81 publication on 2026-12-26
 
 Reuse validation for alternating long job requirement sequences within a plan call. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/51968150583) ran three shards and audited four checks.
