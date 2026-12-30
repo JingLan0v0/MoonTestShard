@@ -2112,3 +2112,46 @@ test "distinct worker labels resolve the high bit across a large index" {
     assert_eq(assigned, Array::makei(32, n => (1000 + i + 32 * n).to_string()))
   }
 }
+
+///|
+test "ordered groups rotate by total work across uneven group sizes" {
+  let jobs : Array[@testshard.Job] = []
+  for i in 0..<33 {
+    let group = Some((100 + i).to_string())
+    let id = (1000 + 2 * i).to_string()
+    if i % 2 == 0 {
+      jobs.push({ id, group, requires: [], duration_ms: Some(4), })
+    } else {
+      jobs.push({ id, group, requires: [], duration_ms: None, })
+      jobs.push({
+        id: (1001 + 2 * i).to_string(),
+        group,
+        requires: [],
+        duration_ms: Some(2),
+      })
+    }
+  }
+  let req : @testshard.Request = {
+    jobs,
+    workers: [{ id: "b", labels: [], }, { id: "a", labels: [], }],
+    default_duration_ms: 2,
+    budget_ms: Some(67),
+  }
+  let result = @testshard.plan(req)
+  assert_eq(result.makespan_ms, 68)
+  assert_eq(result.lower_bound_ms, 68)
+  assert_eq(result.within_budget, Some(false))
+  assert_eq(
+    result.shards[0].jobs,
+    Array::makei(17, i => (1000 + 4 * i).to_string()),
+  )
+  assert_eq(
+    result.shards[1].jobs,
+    Array::makei(32, i => (1002 + 4 * (i / 2) + i % 2).to_string()),
+  )
+  assert_eq(
+    result.estimated_jobs,
+    Array::makei(16, i => (1002 + 4 * i).to_string()),
+  )
+  assert_eq(req.workers[0].id, "b")
+}

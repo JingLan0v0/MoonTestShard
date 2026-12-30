@@ -5,6 +5,62 @@ priv struct Batch {
 }
 
 ///|
+fn ordered_group_plan(
+  jobs : Array[Job],
+  workers : Array[Worker],
+  default_duration : Int32,
+  budget : Int32?,
+) -> Plan? {
+  let mut previous = ""
+  let mut duration = 0
+  let mut current = 0
+  let mut count = 0
+  for job in jobs {
+    guard job.group is Some(name) && job.requires.is_empty() else {
+      return None
+    }
+    if name != previous {
+      if name < previous {
+        return None
+      }
+      if count == 1 {
+        duration = current
+      } else if count > 1 && duration != current {
+        return None
+      }
+      previous = name
+      current = 0
+      count += 1
+    }
+    current += job.duration_ms.unwrap_or(default_duration)
+  }
+  if count < 32 || count == jobs.length() || current != duration {
+    return None
+  }
+  let width = workers.length()
+  let assigned : Array[Array[String]] = Array::makei(width, _ => [])
+  let mut slot = -1
+  previous = ""
+  for job in jobs {
+    guard job.group is Some(name) else { return None }
+    if name != previous {
+      slot = (slot + 1) % width
+      previous = name
+    }
+    assigned[slot].push(job.id)
+  }
+  let base = count / width
+  let extra = count % width
+  let peak = (base + (if extra == 0 { 0 } else { 1 })) * duration
+  let shards : Array[Shard] = Array::makei(width, i => {
+    worker: workers[i].id,
+    jobs: assigned[i],
+    estimated_ms: (base + (if i < extra { 1 } else { 0 })) * duration,
+  })
+  Some(finish_plan(shards, jobs, peak, peak, budget))
+}
+
+///|
 fn ordered_groups(jobs : Array[Job]) -> Bool {
   let mut previous = ""
   for job in jobs {
@@ -1518,6 +1574,12 @@ fn uniform_plan(
 ) -> Plan? {
   if jobs.is_empty() {
     return None
+  }
+  if jobs[0].group is Some(_) {
+    if jobs.length() < 33 {
+      return None
+    }
+    return ordered_group_plan(jobs, workers, default_duration, budget)
   }
   let duration = jobs[0].duration_ms.unwrap_or(default_duration)
   let required = jobs[0].requires
