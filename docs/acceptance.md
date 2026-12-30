@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.83 publication on 2026-12-30
+
+Assign ordered groups with equal total durations without materializing intermediate batches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52771985937) ran three shards and audited four checks.
+
+The release source `55893b687708c56e4541dbfb4cc9b95626ed639c` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52771985922).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.83.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.83) and registry SHA-256 `fbd7a93fd94efd9a030d001df19c757c5340e3ac69e4159ffcf0f2ea80a4b765`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.82 publication on 2026-12-27
 
 Reduce planning overhead while retaining indexed label lookup for large sets. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52118185633) ran three shards and audited four checks.
