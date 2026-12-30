@@ -16,8 +16,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: '0.10.18+6c83a7f62'
-          core-version: '0.10.18+6c83a7f62'
+          version: '0.10.20+65efd5b93'
+          core-version: '0.10.20+65efd5b93'
       - id: emit
         run: node scripts/ci-matrix.mjs plan
   shard:
@@ -37,8 +37,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: '0.10.18+6c83a7f62'
-          core-version: '0.10.18+6c83a7f62'
+          version: '0.10.20+65efd5b93'
+          core-version: '0.10.20+65efd5b93'
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/install-moonbit-ci.ps1

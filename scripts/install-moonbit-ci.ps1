@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:RUNNER_TEMP -or -not $env:GITHUB_PATH -or -not $env:GITHUB_ENV) {
   throw 'This installer is intended for GitHub Actions runners.'
 }
-$version = '0.10.18%2B6c83a7f62'
+$version = '0.10.20%2B65efd5b93'
 $installRoot = Join-Path $env:RUNNER_TEMP 'moonstn-toolchain'
 $downloadRoot = Join-Path $env:RUNNER_TEMP 'moonstn-downloads'
 New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null

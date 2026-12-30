@@ -1,16 +1,20 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "JingLan0v0/testshard"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
-pub fn parse_json(String) -> Json raise PlanError
+pub fn parse_json(String) -> @json.Json raise PlanError
 
 pub fn plan(Request) -> Plan raise PlanError
 
-pub fn read_request(Json) -> Request raise PlanError
+pub fn read_request(@json.Json) -> Request raise PlanError
 
-pub fn read_request_with_timing(Json, Json) -> Request raise PlanError
+pub fn read_request_with_timing(@json.Json, @json.Json) -> Request raise PlanError
 
-pub fn report(Plan) -> Json
+pub fn report(Plan) -> @json.Json
 
 // Errors
 pub(all) suberror PlanError {
