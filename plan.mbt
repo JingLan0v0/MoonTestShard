@@ -1630,13 +1630,19 @@ fn uniform_plan(
   }
   let mut common_labels : Array[String]? = None
   let mut all_covered = true
+  let mut estimated_count = 0
   for job in jobs {
     if job.group is Some(_) {
       return None
     }
     match job.duration_ms {
       Some(n) => if n != duration { return None }
-      None => if default_duration != duration { return None }
+      None => {
+        if default_duration != duration {
+          return None
+        }
+        estimated_count += 1
+      }
     }
     if !job.requires.is_empty() {
       let common = match common_labels {
@@ -1685,12 +1691,6 @@ fn uniform_plan(
   let assignments : Array[Array[String]] = Array::makei(width, i => {
     Array::make(base + (if i < extra { 1 } else { 0 }), "")
   })
-  let mut estimated_count = 0
-  for job in jobs {
-    if job.duration_ms is None {
-      estimated_count += 1
-    }
-  }
   let estimated_jobs : Array[String] = Array::make(estimated_count, "")
   let mut estimated_index = 0
   let mut slot = 0
@@ -2014,11 +2014,15 @@ fn finish_plan(
   lower_bound : Int32,
   budget_ms : Int32?,
 ) -> Plan {
+  let estimated_jobs : Array[String] = Array(capacity=jobs.length())
+  for job in jobs {
+    if job.duration_ms is None {
+      estimated_jobs.push(job.id)
+    }
+  }
   {
     shards,
-    estimated_jobs: jobs
-    .filter(job => job.duration_ms is None)
-    .map(job => job.id),
+    estimated_jobs,
     makespan_ms: makespan,
     lower_bound_ms: lower_bound,
     within_budget: match budget_ms {
