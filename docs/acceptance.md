@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.85 publication on 2027-01-02
+
+Cache single and paired worker requirements separately for jobs with the same eligibility mask. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53311395105) ran three shards and audited four checks.
+
+The release source `621f36c383cb5080f3ae8c134246db52405c16e1` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53311395119).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.85.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.85) and registry SHA-256 `8dec1cc64d3442cb2684623d54abbbf1fd83e952294c8a2d3b29e0c5fb342a06`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.84 publication on 2027-01-02
 
 Collect estimated jobs in one pass and count missing durations during uniform plan validation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53286121273) ran three shards and audited four checks.

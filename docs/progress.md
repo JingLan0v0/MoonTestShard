@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.85
+
+Published on 2027-01-02. Cache single and paired worker requirements separately for jobs with the same eligibility mask. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53311395105) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.84
 
 Published on 2027-01-02. Collect estimated jobs in one pass and count missing durations during uniform plan validation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53286121273) ran three shards and audited four checks.
