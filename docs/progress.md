@@ -1,3 +1,8 @@
+# MoonTestShard 0.1.84
+
+Published on 2027-01-02. Collect estimated jobs in one pass and count missing durations during uniform plan validation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53286121273) ran three shards and audited four checks.
+See [acceptance evidence](acceptance.md).
+
 # MoonTestShard 0.1.83
 
 Published on 2026-12-30. Assign ordered groups with equal total durations without materializing intermediate batches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52771985937) ran three shards and audited four checks.

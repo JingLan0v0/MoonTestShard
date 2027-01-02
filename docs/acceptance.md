@@ -1,5 +1,12 @@
 # Verification evidence
 
+## Mooncakes 0.1.84 publication on 2027-01-02
+
+Collect estimated jobs in one pass and count missing durations during uniform plan validation. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53286121273) ran three shards and audited four checks.
+
+The release source `137f318ada0777469658dd06393ce127eee093fc` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/MoonTestShard/actions/runs/53286121288).
+The verified [55-file archive](https://download.mooncakes.io/user/JingLan0v0/testshard/0.1.84.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/testshard@0.1.84) and registry SHA-256 `c56bf7fdf6b16c173b89d683663981f7c57677f1f1adedd7d97a69d61d40d6e7`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.83 publication on 2026-12-30
 
 Assign ordered groups with equal total durations without materializing intermediate batches. The [dynamic-matrix workflow](https://github.com/JingLan0v0/MoonTestShard/actions/runs/52771985937) ran three shards and audited four checks.
