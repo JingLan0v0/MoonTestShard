@@ -2155,3 +2155,46 @@ test "ordered groups rotate by total work across uneven group sizes" {
   )
   assert_eq(req.workers[0].id, "b")
 }
+
+///|
+test "single and paired requirement caches preserve indexed eligibility" {
+  let patterns : Array[Array[String]] = [
+    ["y"],
+    ["x", "y"],
+    ["y", "p", "q"],
+    ["y", "q"],
+    ["y"],
+    ["x", "y"],
+    ["y", "q"],
+    ["y", "p", "q"],
+    ["y", "r"],
+    ["y", "r", "q"],
+    ["y", "p", "q"],
+  ]
+  let jobs : Array[@testshard.Job] = Array::makei(patterns.length(), i => {
+    id: "j" + i.to_string(),
+    duration_ms: Some(10),
+    group: None,
+    requires: patterns[i],
+  })
+  let req : @testshard.Request = {
+    jobs,
+    workers: [
+      { id: "w0", labels: ["x", "y", "p", "q", "r"], },
+      { id: "w1", labels: ["x", "y", "p", "q", "r"], },
+      { id: "w2", labels: ["x", "p", "q", "r"], },
+      { id: "w3", labels: ["x", "p", "q", "r"], },
+    ],
+    default_duration_ms: 10,
+    budget_ms: None,
+  }
+  let result = @testshard.plan(req)
+  assert_eq(result.shards[0].jobs, ["j0", "j2", "j4", "j6", "j8", "j10"])
+  assert_eq(result.shards[1].jobs, ["j1", "j3", "j5", "j7", "j9"])
+  assert_eq(result.shards[2].jobs, [])
+  assert_eq(result.shards[3].jobs, [])
+  assert_eq(result.makespan_ms, 60)
+  assert_eq(result.lower_bound_ms, 60)
+  assert_eq(result.within_budget, None)
+  assert_eq(result.estimated_jobs, [])
+}

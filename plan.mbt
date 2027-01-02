@@ -1735,6 +1735,8 @@ fn same_eligibility_plan(
   let all_workers = 0xffffffffU >> (32 - workers.length())
   let mut indexed : Map[String, UInt32]? = None
   let cached_reqs : Array[Array[String]] = []
+  let cached_singles : Array[String] = []
+  let cached_pairs : Array[String] = []
   let mut eligible_mask = 0U
   for job in jobs {
     if job.group is Some(_) {
@@ -1748,33 +1750,43 @@ fn same_eligibility_plan(
     let mask = if required.is_empty() {
       all_workers
     } else {
+      let required_len = required.length()
       let mut found = false
-      let cache_count = if required.length() <= 2 && indexed is Some(_) {
-        0
-      } else {
-        cached_reqs.length()
-      }
-      for cache_index in 0..<cache_count {
-        let cached = cached_reqs.unsafe_get(cache_index)
-        if cached.length() == required.length() {
-          let same = if required.length() == 1 {
-            cached.unsafe_get(0) == required.unsafe_get(0)
-          } else if required.length() == 2 {
-            cached.unsafe_get(0) == required.unsafe_get(0) &&
-            cached.unsafe_get(1) == required.unsafe_get(1)
-          } else {
+      if required_len == 1 && indexed is None {
+        let label = required.unsafe_get(0)
+        for cached in cached_singles {
+          if cached == label {
+            found = true
+            break
+          }
+        }
+      } else if required_len == 2 && indexed is None {
+        let first = required.unsafe_get(0)
+        let second = required.unsafe_get(1)
+        let mut cache_index = 0
+        while cache_index < cached_pairs.length() {
+          if cached_pairs.unsafe_get(cache_index) == first &&
+            cached_pairs.unsafe_get(cache_index + 1) == second {
+            found = true
+            break
+          }
+          cache_index += 2
+        }
+      } else if required_len > 2 {
+        for cache_index in 0..<cached_reqs.length() {
+          let cached = cached_reqs.unsafe_get(cache_index)
+          if cached.length() == required_len {
             let mut equal = true
-            for index in 0..<required.length() {
+            for index in 0..<required_len {
               if cached.unsafe_get(index) != required.unsafe_get(index) {
                 equal = false
                 break
               }
             }
-            equal
-          }
-          if same {
-            found = true
-            break
+            if equal {
+              found = true
+              break
+            }
           }
         }
       }
@@ -1815,6 +1827,12 @@ fn same_eligibility_plan(
           bit = bit << 1
         }
         cached_reqs.push(required)
+        if required_len == 1 {
+          cached_singles.push(required.unsafe_get(0))
+        } else if required_len == 2 {
+          cached_pairs.push(required.unsafe_get(0))
+          cached_pairs.push(required.unsafe_get(1))
+        }
         computed
       }
     }
